@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, werkende Item ESP + extra items)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, werkende Item ESP)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,7 +233,7 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 40
+local MAX_ITEM_HIGHLIGHTS = 25
 local createdHighlights = {}
 local itemTags = {}
 
@@ -401,7 +401,6 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Terug naar de werkende filter, met extra itemnamen
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
