@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, NPCs achter muren, juiste itemnamen)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, juiste kleuren)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -103,8 +103,8 @@ ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = playerGui
 
 local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 310, 0, 440)
-MainFrame.Position = UDim2.new(0.5, -155, 0.5, -220)
+MainFrame.Size = UDim2.new(0, 310, 0, 470)
+MainFrame.Position = UDim2.new(0.5, -155, 0.5, -235)
 MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 MainFrame.BorderSizePixel = 0
 MainFrame.Parent = ScreenGui
@@ -201,7 +201,7 @@ local isCollapsed = false
 MinimizeBtn.MouseButton1Click:Connect(function()
     isCollapsed = not isCollapsed
     Scroll.Visible = not isCollapsed
-    MainFrame.Size = isCollapsed and UDim2.new(0, 310, 0, 32) or UDim2.new(0, 310, 0, 440)
+    MainFrame.Size = isCollapsed and UDim2.new(0, 310, 0, 32) or UDim2.new(0, 310, 0, 470)
     MinimizeBtn.Text = isCollapsed and "+" or "—"
 end)
 
@@ -232,9 +232,11 @@ end)
 
 local playerEspEnabled = false
 local playerCategory = "all"
+local playerRange = 500
 local itemEspEnabled = false
 local itemRange = 500
-local maxItemRange = 1000
+local minRange = 50
+local maxRange = 1000
 local createdHighlights = {}
 local itemTags = {}
 
@@ -295,7 +297,7 @@ local function getNpcCategory(model)
     return getCategoryFromText(table.concat(parts, " "))
 end
 
-local function setHighlight(instance, enabled, color, depthMode)
+local function setHighlight(instance, enabled, color)
     local existing = instance:FindFirstChild("ESP_Highlight")
     if enabled and not existing then
         local h = Instance.new("Highlight")
@@ -304,7 +306,7 @@ local function setHighlight(instance, enabled, color, depthMode)
         h.FillColor = color
         h.OutlineColor = Color3.fromRGB(255, 255, 255)
         h.FillTransparency = 0.5
-        h.DepthMode = depthMode or Enum.HighlightDepthMode.AlwaysOnTop
+        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
         createdHighlights[instance] = h
     elseif not enabled and existing then
         existing:Destroy()
@@ -312,34 +314,43 @@ local function setHighlight(instance, enabled, color, depthMode)
     elseif enabled and existing then
         existing.FillColor = color
         existing.OutlineColor = Color3.fromRGB(255, 255, 255)
-        existing.DepthMode = depthMode or Enum.HighlightDepthMode.AlwaysOnTop
+        existing.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
     end
 end
 
--- Player & NPC ESP (inclusief NPCs binnen huizen, altijd door muren)
 local function updatePlayerESP()
+    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not myPos then return end
+
     -- Echte spelers
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
             local cat = getCategoryFromText(player.Name .. " " .. (player.Team and player.Team.Name or ""))
             local shouldShow = false
-            local color = Color3.fromRGB(255, 80, 80)
+            local color = Color3.fromRGB(80, 255, 120)
 
-            if playerEspEnabled then
+            local root = player.Character:FindFirstChild("HumanoidRootPart")
+            local dist = root and (root.Position - myPos.Position).Magnitude or 0
+            local inRange = dist <= playerRange
+
+            if playerEspEnabled and inRange then
                 if playerCategory == "all" then
                     shouldShow = true
+                    if cat == "police" then color = Color3.fromRGB(80, 120, 255)
+                    elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
+                    else color = Color3.fromRGB(80, 255, 120) end
                 elseif playerCategory == "police" and cat == "police" then
                     shouldShow = true
                     color = Color3.fromRGB(80, 120, 255)
                 elseif playerCategory == "guard" and cat == "guard" then
                     shouldShow = true
-                    color = Color3.fromRGB(255, 200, 0)
+                    color = Color3.fromRGB(255, 60, 60)
                 elseif playerCategory == "npc" and cat == "npc" then
                     shouldShow = true
                     color = Color3.fromRGB(80, 255, 120)
                 end
             end
-            setHighlight(player.Character, shouldShow, color, Enum.HighlightDepthMode.AlwaysOnTop)
+            setHighlight(player.Character, shouldShow, color)
         end
     end
 
@@ -351,27 +362,33 @@ local function updatePlayerESP()
                 local shouldShow = false
                 local color = Color3.fromRGB(80, 255, 120)
 
-                if playerEspEnabled then
+                local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart
+                local dist = root and (root.Position - myPos.Position).Magnitude or 0
+                local inRange = dist <= playerRange
+
+                if playerEspEnabled and inRange then
                     if playerCategory == "all" then
                         shouldShow = true
+                        if cat == "police" then color = Color3.fromRGB(80, 120, 255)
+                        elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
+                        else color = Color3.fromRGB(80, 255, 120) end
                     elseif playerCategory == "police" and cat == "police" then
                         shouldShow = true
                         color = Color3.fromRGB(80, 120, 255)
                     elseif playerCategory == "guard" and cat == "guard" then
                         shouldShow = true
-                        color = Color3.fromRGB(255, 200, 0)
+                        color = Color3.fromRGB(255, 60, 60)
                     elseif playerCategory == "npc" and cat == "npc" then
                         shouldShow = true
                         color = Color3.fromRGB(80, 255, 120)
                     end
                 end
-                setHighlight(obj, shouldShow, color, Enum.HighlightDepthMode.AlwaysOnTop)
+                setHighlight(obj, shouldShow, color)
             end
         end
     end
 end
 
--- Slimme itemnaam ophalen (StringValue/Attribute eerst)
 local function getItemDisplayName(obj)
     for _, child in ipairs(obj:GetChildren()) do
         if child:IsA("StringValue") and child.Value ~= "" then
@@ -401,15 +418,18 @@ local function isItemObject(obj)
     local n = (obj.Name .. " " .. getItemDisplayName(obj)):lower()
     if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
-        or n:find("building") or n:find("character") or n:find("humanoid") then
+        or n:find("building") or n:find("character") or n:find("humanoid")
+        or n:find("truck") or n:find("loader") or n:find("vehicle") or n:find("car")
+        or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
+        or n:find("forklift") or n:find("container") then
         return false
     end
+
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
         or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
-        or n:find("package") or n:find("parcel") or n:find("delivery") or n:find("truck")
         or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
 end
 
@@ -624,6 +644,66 @@ createPlayerCategoryButton("NPC", "npc", Color3.fromRGB(40, 110, 70))
 
 refreshPlayerButtons()
 
+-- Player range label + slider
+local playerRangeLabel = Instance.new("TextLabel")
+playerRangeLabel.Size = UDim2.new(1, -8, 0, 16)
+playerRangeLabel.BackgroundTransparency = 1
+playerRangeLabel.Text = "Player Range: " .. playerRange
+playerRangeLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+playerRangeLabel.Font = Enum.Font.Gotham
+playerRangeLabel.TextSize = 11
+playerRangeLabel.TextXAlignment = Enum.TextXAlignment.Left
+playerRangeLabel.Parent = playerContent
+
+local playerRangeSlider = Instance.new("TextButton")
+playerRangeSlider.Size = UDim2.new(1, -8, 0, 22)
+playerRangeSlider.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+playerRangeSlider.Text = ""
+playerRangeSlider.AutoButtonColor = false
+playerRangeSlider.Parent = playerContent
+
+local prCorner = Instance.new("UICorner")
+prCorner.CornerRadius = UDim.new(0, 6)
+prCorner.Parent = playerRangeSlider
+
+local prStroke = Instance.new("UIStroke")
+prStroke.Color = Color3.fromRGB(255, 255, 255)
+prStroke.Thickness = 1
+prStroke.Parent = playerRangeSlider
+
+local prFill = Instance.new("Frame")
+prFill.Size = UDim2.new(0, 0, 1, 0)
+prFill.BackgroundColor3 = Color3.fromRGB(80, 120, 255)
+prFill.BorderSizePixel = 0
+prFill.Parent = playerRangeSlider
+
+local prFillCorner = Instance.new("UICorner")
+prFillCorner.CornerRadius = UDim.new(0, 6)
+prFillCorner.Parent = prFill
+
+local function setPlayerRangeFromX(x, width)
+    local ratio = math.clamp(x / width, 0, 1)
+    playerRange = math.floor(minRange + (maxRange - minRange) * ratio)
+    playerRangeLabel.Text = "Player Range: " .. playerRange
+    prFill.Size = UDim2.new(ratio, 0, 1, 0)
+    updatePlayerESP()
+end
+
+playerRangeSlider.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        setPlayerRangeFromX(input.Position.X - playerRangeSlider.AbsolutePosition.X, playerRangeSlider.AbsoluteSize.X)
+    end
+end)
+playerRangeSlider.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+            setPlayerRangeFromX(input.Position.X - playerRangeSlider.AbsolutePosition.X, playerRangeSlider.AbsoluteSize.X)
+        end
+    end
+end)
+
+updatePlayerSection()
+
 -- ITEM ESP
 local itemContent, updateItemSection = createSection("ITEM ESP", Color3.fromRGB(255, 180, 80))
 
@@ -647,7 +727,7 @@ end, itemContent, Color3.fromRGB(35, 35, 50), 28)
 local rangeLabel = Instance.new("TextLabel")
 rangeLabel.Size = UDim2.new(1, -8, 0, 16)
 rangeLabel.BackgroundTransparency = 1
-rangeLabel.Text = "Range: " .. itemRange
+rangeLabel.Text = "Item Range: " .. itemRange
 rangeLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
 rangeLabel.Font = Enum.Font.Gotham
 rangeLabel.TextSize = 11
@@ -680,11 +760,10 @@ local rangeFillCorner = Instance.new("UICorner")
 rangeFillCorner.CornerRadius = UDim.new(0, 6)
 rangeFillCorner.Parent = rangeFill
 
-local minRange = 50
 local function setRangeFromX(x, width)
     local ratio = math.clamp(x / width, 0, 1)
-    itemRange = math.floor(minRange + (maxItemRange - minRange) * ratio)
-    rangeLabel.Text = "Range: " .. itemRange
+    itemRange = math.floor(minRange + (maxRange - minRange) * ratio)
+    rangeLabel.Text = "Item Range: " .. itemRange
     rangeFill.Size = UDim2.new(ratio, 0, 1, 0)
     updateItemESP()
 end
