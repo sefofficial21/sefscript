@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, juiste kleuren)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, betere items)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -388,7 +388,7 @@ local function updatePlayerESP()
 end
 
 local function getItemDisplayName(obj)
-    for _, child in ipairs(obj:GetChildren()) do
+    for _, child in ipairs(obj:GetDescendants()) do
         if child:IsA("StringValue") and child.Value ~= "" then
             local cn = child.Name:lower()
             if cn:find("name") or cn:find("item") or cn:find("type") or cn:find("value") then
@@ -429,6 +429,7 @@ local function isItemObject(obj)
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
         or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
         or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
+        or n:find("valve") or n:find("crate") or n:find("package") or n:find("parcel")
 end
 
 local function addItemTag(obj)
