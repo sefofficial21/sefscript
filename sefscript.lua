@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -399,7 +399,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alleen echte items; sluit gebouwen, hekken, bomen, wielen, hitboxes uit
+-- Uitgebreide itemherkenning voor Criminal Simulator
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -412,21 +412,18 @@ local function isItemObject(obj)
 
     local n = cleanItemName(obj.Name):lower()
 
-    -- Alles wat geen item is uitsluiten
-    if n == "part" or n == "parts" or n:find("rimpart") or n:find("rim") and n:find("part")
+    if n == "part" or n == "parts" or n:find("rimpart") or n:find("hitbox")
         or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("house") or n:find("character") or n:find("humanoid")
         or n:find("truck") or n:find("loader") or n:find("vehicle") or n:find("car")
         or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
         or n:find("forklift") or n:find("container")
-        or n:find("hitbox") or n:find("hit_box")
         or n:find("tree") or n:find("fence") or n:find("bush") or n:find("grass")
-        or n:find("shopcomputer") or n:find("shelf") then
+        or n:find("shelf") then
         return false
     end
 
-    -- Echte items
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
@@ -439,6 +436,9 @@ local function isItemObject(obj)
         or n:find("gold bar") or n:find("laptop") or n:find("computer") or n:find("watch")
         or n:find("necklace") or n:find("bracelet") or n:find("painting") or n:find("art")
         or n:find("tvstand") or n:find("speaker") or n:find("headphone")
+        or n:find("microwave") or n:find("oven") or n:find("fridge") or n:find("radio")
+        or n:find("camera") or n:find("console") or n:find("tablet") or n:find("ipad")
+        or n:find("samsung") or n:find("apple") or n:find("coin") or n:find("bar")
 end
 
 local function addItemTag(obj)
@@ -602,7 +602,7 @@ local function createSection(titleText, headerColor)
     return Content, update
 end
 
--- PLAYER ESP
+-- PLAYER ESP (ongewijzigd)
 local playerContent, updatePlayerSection = createSection("PLAYER ESP", Color3.fromRGB(100, 200, 255))
 
 local playerToggleBtn = createButton("Player ESP : OFF", function(b, stroke)
