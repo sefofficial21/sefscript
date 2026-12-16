@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, GEEN LAG)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, minder lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,7 +233,7 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 120 -- Performance-limiet tegen lag
+local MAX_ITEM_HIGHLIGHTS = 50
 local createdHighlights = {}
 local itemTags = {}
 
@@ -401,7 +401,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alle items uit Criminal Simulator
+-- Alle Criminal Simulator items
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -443,6 +443,8 @@ local function isItemObject(obj)
         or n:find("samsung") or n:find("apple") or n:find("coin") or n:find("bar")
         or n:find("crypto") or n:find("cold key") or n:find("black card") or n:find("card")
         or n:find("starry") or n:find("malevich") or n:find("egg") or n:find("dragon")
+        or n:find("silver") or n:find("scooter") or n:find("bicycle") or n:find("bike")
+        or n:find("labs") or n:find("heist") or n:find("midtown") or n:find("sand")
 end
 
 local function addItemTag(obj)
