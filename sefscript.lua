@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -351,7 +351,6 @@ local function updatePlayerESP()
         end
     end
 
-    -- NPC cache (alleen nieuwe modellen toevoegen)
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
             if not Players:GetPlayerFromCharacter(obj) and not npcCache[obj] then
@@ -400,6 +399,7 @@ local function cleanItemName(rawName)
     return name
 end
 
+-- Alleen echte items; sluit gebouwen, hekken, bomen, wielen, hitboxes uit
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -411,18 +411,22 @@ local function isItemObject(obj)
     end
 
     local n = cleanItemName(obj.Name):lower()
-    if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
+
+    -- Alles wat geen item is uitsluiten
+    if n == "part" or n == "parts" or n:find("rimpart") or n:find("rim") and n:find("part")
+        or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
-        or n:find("building") or n:find("character") or n:find("humanoid")
+        or n:find("building") or n:find("house") or n:find("character") or n:find("humanoid")
         or n:find("truck") or n:find("loader") or n:find("vehicle") or n:find("car")
         or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
         or n:find("forklift") or n:find("container")
         or n:find("hitbox") or n:find("hit_box")
-        or n == "part"
-        or n:find("rimparts") or n:find("rimpart") then
+        or n:find("tree") or n:find("fence") or n:find("bush") or n:find("grass")
+        or n:find("shopcomputer") or n:find("shelf") then
         return false
     end
 
+    -- Echte items
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
