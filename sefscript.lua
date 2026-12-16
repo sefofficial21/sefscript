@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, alleen echte items, max 40 highlights, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alleen items in huidige regio, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -401,7 +401,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alleen echte itemnamen + uitsluiten van gebouwen/trucks/lichten
+-- Alleen echte items; sluit omgeving/gebouwen/voertuigen uit
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -414,21 +414,24 @@ local function isItemObject(obj)
 
     local n = cleanItemName(obj.Name):lower()
 
-    -- Uitsluiten van alles wat geen item is
+    -- Sluit omgeving, gebouwen, voertuigen, lampen, hekken, bomen, trappen, muren enz. uit
     if n == "part" or n == "parts" or n:find("rimpart") or n:find("hitbox")
         or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("house") or n:find("character") or n:find("humanoid")
         or n:find("truck") or n:find("loader") or n:find("vehicle") or n:find("car")
         or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
-        or n:find("forklift") or n:find("container") or n:find("stairs") or n:find("lamp")
-        or n:find("booth") or n:find("chopshop") or n:find("shop") or n:find("road")
-        or n:find("shell") or n:find("frame") or n:find("shelf")
-        or n:find("tree") or n:find("fence") or n:find("bush") or n:find("grass") then
+        or n:find("forklift") or n:find("container")
+        or n:find("tree") or n:find("fence") or n:find("bush") or n:find("grass")
+        or n:find("shelf") or n:find("stairs") or n:find("lamp") or n:find("booth")
+        or n:find("chopshop") or n:find("shop") or n:find("road") or n:find("shell")
+        or n:find("frame") or n:find("environment") or n:find("fountain")
+        or n:find("bench") or n:find("street") or n:find("sign") or n:find("pole")
+        or n:find("mailbox") or n:find("hydrant") or n:find("trash") or n:find("bin") then
         return false
     end
 
-    -- Echte items (ruim, inclusief Criminal Simulator-items)
+    -- Alleen echte itemnamen
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
