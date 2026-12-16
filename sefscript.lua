@@ -1,0 +1,567 @@
+-- ==========================================
+-- Sefscript met Laadscherm (fix)
+-- ==========================================
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("SefscriptLoader") then
+    playerGui.SefscriptLoader:Destroy()
+end
+if playerGui:FindFirstChild("Sefscript") then
+    playerGui.Sefscript:Destroy()
+end
+
+-- ==========================================
+-- LAADSCHERM (verschijnt direct)
+-- ==========================================
+local LoaderGui = Instance.new("ScreenGui")
+LoaderGui.Name = "SefscriptLoader"
+LoaderGui.ResetOnSpawn = false
+LoaderGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+LoaderGui.DisplayOrder = 999
+LoaderGui.Parent = playerGui
+
+local LoaderFrame = Instance.new("Frame")
+LoaderFrame.Size = UDim2.new(0, 280, 0, 110)
+LoaderFrame.Position = UDim2.new(0.5, -140, 0.5, -55)
+LoaderFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+LoaderFrame.BorderSizePixel = 0
+LoaderFrame.Parent = LoaderGui
+
+local LoaderCorner = Instance.new("UICorner")
+LoaderCorner.CornerRadius = UDim.new(0, 12)
+LoaderCorner.Parent = LoaderFrame
+
+local LoaderStroke = Instance.new("UIStroke")
+LoaderStroke.Color = Color3.fromRGB(60, 60, 80)
+LoaderStroke.Thickness = 1
+LoaderStroke.Parent = LoaderFrame
+
+local LoaderTitle = Instance.new("TextLabel")
+LoaderTitle.Size = UDim2.new(1, -20, 0, 40)
+LoaderTitle.Position = UDim2.new(0, 10, 0, 12)
+LoaderTitle.BackgroundTransparency = 1
+LoaderTitle.Text = "SEFSCRIPT LOADING..."
+LoaderTitle.TextColor3 = Color3.fromRGB(220, 220, 255)
+LoaderTitle.Font = Enum.Font.GothamBold
+LoaderTitle.TextSize = 14
+LoaderTitle.Parent = LoaderFrame
+
+local BarBg = Instance.new("Frame")
+BarBg.Size = UDim2.new(1, -40, 0, 14)
+BarBg.Position = UDim2.new(0, 20, 0, 66)
+BarBg.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+BarBg.BorderSizePixel = 0
+BarBg.Parent = LoaderFrame
+
+local BarBgCorner = Instance.new("UICorner")
+BarBgCorner.CornerRadius = UDim.new(0, 6)
+BarBgCorner.Parent = BarBg
+
+local BarFill = Instance.new("Frame")
+BarFill.Size = UDim2.new(0, 0, 1, 0)
+BarFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+BarFill.BorderSizePixel = 0
+BarFill.Parent = BarBg
+
+local BarFillCorner = Instance.new("UICorner")
+BarFillCorner.CornerRadius = UDim.new(0, 6)
+BarFillCorner.Parent = BarFill
+
+-- Animatie laadbalk
+task.spawn(function()
+    for i = 0, 100 do
+        BarFill.Size = UDim2.new(i / 100, 0, 1, 0)
+        task.wait(0.02)
+    end
+end)
+
+-- Wacht 2 seconden zodat laadscherm zichtbaar blijft
+task.wait(2.2)
+
+-- Sluit laadscherm
+LoaderGui:Destroy()
+
+-- ==========================================
+-- HOOFD GUI
+-- ==========================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Sefscript"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = playerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 300, 0, 420)
+MainFrame.Position = UDim2.new(0.5, -150, 0.5, -210)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(60, 60, 80)
+MainStroke.Thickness = 1
+MainStroke.Parent = MainFrame
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 32)
+TitleBar.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 12)
+TitleCorner.Parent = TitleBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -70, 1, 0)
+Title.Position = UDim2.new(0, 12, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "SEFSCRIPT"
+Title.TextColor3 = Color3.fromRGB(220, 220, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 13
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TitleBar
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 24, 0, 24)
+MinimizeBtn.Position = UDim2.new(1, -58, 0, 4)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 100)
+MinimizeBtn.Text = "—"
+MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 13
+MinimizeBtn.Parent = TitleBar
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 5)
+MinCorner.Parent = MinimizeBtn
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Position = UDim2.new(1, -30, 0, 4)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 12
+CloseBtn.Parent = TitleBar
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 5)
+CloseCorner.Parent = CloseBtn
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -16, 1, -42)
+Scroll.Position = UDim2.new(0, 8, 0, 36)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 3
+Scroll.ScrollBarImageColor3 = Color3.fromRGB(100, 200, 255)
+Scroll.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 5)
+UIList.SortOrder = Enum.SortOrder.LayoutOrder
+UIList.Parent = Scroll
+
+local isCollapsed = false
+MinimizeBtn.MouseButton1Click:Connect(function()
+    isCollapsed = not isCollapsed
+    Scroll.Visible = not isCollapsed
+    MainFrame.Size = isCollapsed and UDim2.new(0, 300, 0, 32) or UDim2.new(0, 300, 0, 420)
+    MinimizeBtn.Text = isCollapsed and "+" or "—"
+end)
+
+local dragging, dragInput, dragStart, startPos
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+TitleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+local playerEspEnabled = false
+local playerCategory = "all"
+local itemEspEnabled = false
+local itemRange = 500
+local maxItemRange = 1000
+local createdHighlights = {}
+
+local function createButton(text, callback, parent, defaultColor, height)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, -8, 0, height or 28)
+    Btn.BackgroundColor3 = defaultColor or Color3.fromRGB(35, 35, 50)
+    Btn.Text = text
+    Btn.TextColor3 = Color3.fromRGB(230, 230, 245)
+    Btn.Font = Enum.Font.Gotham
+    Btn.TextSize = 12
+    Btn.AutoButtonColor = false
+    Btn.Parent = parent or Scroll
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 6)
+    Corner.Parent = Btn
+
+    local Stroke = Instance.new("UIStroke")
+    Stroke.Color = Color3.fromRGB(90, 90, 130)
+    Stroke.Thickness = 1
+    Stroke.Parent = Btn
+
+    Btn.MouseButton1Click:Connect(function()
+        callback(Btn, Stroke)
+    end)
+    return Btn
+end
+
+local function getCategory(player)
+    local char = player.Character
+    if not char then return "npc" end
+    local name = (player.Name .. " " .. char.Name):lower()
+    local teamName = player.Team and player.Team.Name:lower() or ""
+    local all = name .. " " .. teamName
+
+    if all:find("police") or all:find("cop") or all:find("sheriff") or all:find("officer") then
+        return "police"
+    elseif all:find("guard") or all:find("security") then
+        return "guard"
+    else
+        return "npc"
+    end
+end
+
+local function setHighlight(instance, enabled, color)
+    local existing = instance:FindFirstChild("ESP_Highlight")
+    if enabled and not existing then
+        local h = Instance.new("Highlight")
+        h.Name = "ESP_Highlight"
+        h.Parent = instance
+        h.FillColor = color
+        h.OutlineColor = Color3.fromRGB(255, 255, 255)
+        h.FillTransparency = 0.5
+        createdHighlights[instance] = h
+    elseif not enabled and existing then
+        existing:Destroy()
+        createdHighlights[instance] = nil
+    elseif enabled and existing then
+        existing.FillColor = color
+        existing.OutlineColor = Color3.fromRGB(255, 255, 255)
+    end
+end
+
+local function updatePlayerESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local cat = getCategory(player)
+            local shouldShow = false
+            local color = Color3.fromRGB(255, 80, 80)
+
+            if playerEspEnabled then
+                if playerCategory == "all" then
+                    shouldShow = true
+                elseif playerCategory == "police" and cat == "police" then
+                    shouldShow = true
+                    color = Color3.fromRGB(80, 120, 255)
+                elseif playerCategory == "guard" and cat == "guard" then
+                    shouldShow = true
+                    color = Color3.fromRGB(255, 200, 0)
+                elseif playerCategory == "npc" and cat == "npc" then
+                    shouldShow = true
+                    color = Color3.fromRGB(80, 255, 120)
+                end
+            end
+
+            setHighlight(player.Character, shouldShow, color)
+        end
+    end
+end
+
+local function updateItemESP()
+    if not itemEspEnabled then
+        for inst, h in pairs(createdHighlights) do
+            if h and h.Name == "ItemESP_Highlight" then
+                h:Destroy()
+                createdHighlights[inst] = nil
+            end
+        end
+        return
+    end
+
+    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not myPos then return end
+    myPos = myPos.Position
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") or obj:IsA("Model") then
+            local n = obj.Name:lower()
+            if n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot") or n:find("cash") then
+                local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+                local dist = (pos - myPos).Magnitude
+                local existing = obj:FindFirstChild("ItemESP_Highlight")
+
+                if dist <= itemRange then
+                    if not existing then
+                        local h = Instance.new("Highlight")
+                        h.Name = "ItemESP_Highlight"
+                        h.Parent = obj
+                        h.FillColor = Color3.fromRGB(80, 255, 120)
+                        h.OutlineColor = Color3.fromRGB(255, 255, 255)
+                        h.FillTransparency = 0.6
+                    end
+                else
+                    if existing then
+                        existing:Destroy()
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function createSection(titleText, headerColor)
+    local Section = Instance.new("Frame")
+    Section.Size = UDim2.new(1, -8, 0, 28)
+    Section.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    Section.BorderSizePixel = 0
+    Section.Parent = Scroll
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 6)
+    Corner.Parent = Section
+
+    local Stroke = Instance.new("UIStroke")
+    Stroke.Color = Color3.fromRGB(70, 70, 100)
+    Stroke.Thickness = 1
+    Stroke.Parent = Section
+
+    local HeaderBtn = Instance.new("TextButton")
+    HeaderBtn.Size = UDim2.new(1, 0, 0, 28)
+    HeaderBtn.BackgroundTransparency = 1
+    HeaderBtn.Text = titleText .. "  ▶"
+    HeaderBtn.TextColor3 = headerColor
+    HeaderBtn.Font = Enum.Font.GothamBold
+    HeaderBtn.TextSize = 12
+    HeaderBtn.TextXAlignment = Enum.TextXAlignment.Left
+    HeaderBtn.Parent = Section
+
+    local Content = Instance.new("Frame")
+    Content.Size = UDim2.new(1, 0, 0, 0)
+    Content.BackgroundTransparency = 1
+    Content.Parent = Section
+    Content.Position = UDim2.new(0, 0, 0, 28)
+
+    local ContentList = Instance.new("UIListLayout")
+    ContentList.Padding = UDim.new(0, 4)
+    ContentList.SortOrder = Enum.SortOrder.LayoutOrder
+    ContentList.Parent = Content
+
+    local isOpen = false
+
+    local function update()
+        local total = 0
+        for _, child in ipairs(Content:GetChildren()) do
+            if child:IsA("GuiObject") then
+                total = total + child.Size.Y.Offset + 4
+            end
+        end
+        if isOpen then
+            Section.Size = UDim2.new(1, -8, 0, 28 + total + 6)
+            Content.Size = UDim2.new(1, 0, 0, total)
+        else
+            Section.Size = UDim2.new(1, -8, 0, 28)
+            Content.Size = UDim2.new(1, 0, 0, 0)
+        end
+        Content.Visible = isOpen
+        HeaderBtn.Text = titleText .. (isOpen and "  ▼" or "  ▶")
+    end
+
+    HeaderBtn.MouseButton1Click:Connect(function()
+        isOpen = not isOpen
+        update()
+    end)
+
+    update()
+    return Content, update
+end
+
+-- PLAYER ESP
+local playerContent, updatePlayerSection = createSection("PLAYER ESP", Color3.fromRGB(100, 200, 255))
+
+local playerToggleBtn = createButton("Player ESP : OFF", function(b, stroke)
+    playerEspEnabled = not playerEspEnabled
+    if playerEspEnabled then
+        b.Text = "Player ESP : ON"
+        b.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
+        stroke.Color = Color3.fromRGB(80, 200, 120)
+        b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    else
+        b.Text = "Player ESP : OFF"
+        b.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+        stroke.Color = Color3.fromRGB(70, 70, 100)
+        b.TextColor3 = Color3.fromRGB(230, 230, 245)
+    end
+    updatePlayerESP()
+end, playerContent, Color3.fromRGB(35, 35, 50), 28)
+
+local playerButtons = {}
+local function refreshPlayerButtons()
+    for cat, data in pairs(playerButtons) do
+        if cat == playerCategory then
+            data.Btn.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
+            data.Stroke.Color = Color3.fromRGB(80, 200, 120)
+            data.Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            data.Btn.BackgroundColor3 = data.DefaultColor
+            data.Stroke.Color = Color3.fromRGB(70, 70, 100)
+            data.Btn.TextColor3 = Color3.fromRGB(230, 230, 245)
+        end
+    end
+end
+
+local function createPlayerCategoryButton(label, category, defaultColor)
+    local Btn = createButton(label, function(b, stroke)
+        playerCategory = category
+        refreshPlayerButtons()
+        updatePlayerESP()
+    end, playerContent, defaultColor, 26)
+    playerButtons[category] = { Btn = Btn, Stroke = Btn:FindFirstChildOfClass("UIStroke"), DefaultColor = defaultColor }
+    updatePlayerSection()
+    return Btn
+end
+
+createPlayerCategoryButton("All", "all", Color3.fromRGB(70, 50, 100))
+createPlayerCategoryButton("Police", "police", Color3.fromRGB(40, 70, 130))
+createPlayerCategoryButton("Guard", "guard", Color3.fromRGB(120, 100, 30))
+createPlayerCategoryButton("NPC", "npc", Color3.fromRGB(40, 110, 70))
+
+refreshPlayerButtons()
+
+-- ITEM ESP
+local itemContent, updateItemSection = createSection("ITEM ESP", Color3.fromRGB(255, 180, 80))
+
+local itemToggleBtn = createButton("Item ESP : OFF", function(b, stroke)
+    itemEspEnabled = not itemEspEnabled
+    if itemEspEnabled then
+        b.Text = "Item ESP : ON"
+        b.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
+        stroke.Color = Color3.fromRGB(80, 200, 120)
+        b.TextColor3 = Color3.fromRGB(255, 255, 255)
+    else
+        b.Text = "Item ESP : OFF"
+        b.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+        stroke.Color = Color3.fromRGB(70, 70, 100)
+        b.TextColor3 = Color3.fromRGB(230, 230, 245)
+    end
+    updateItemESP()
+end, itemContent, Color3.fromRGB(35, 35, 50), 28)
+
+local rangeLabel = Instance.new("TextLabel")
+rangeLabel.Size = UDim2.new(1, -8, 0, 16)
+rangeLabel.BackgroundTransparency = 1
+rangeLabel.Text = "Range: " .. itemRange
+rangeLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+rangeLabel.Font = Enum.Font.Gotham
+rangeLabel.TextSize = 11
+rangeLabel.TextXAlignment = Enum.TextXAlignment.Left
+rangeLabel.Parent = itemContent
+
+local rangeSlider = Instance.new("TextButton")
+rangeSlider.Size = UDim2.new(1, -8, 0, 22)
+rangeSlider.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+rangeSlider.Text = ""
+rangeSlider.AutoButtonColor = false
+rangeSlider.Parent = itemContent
+
+local rangeCorner = Instance.new("UICorner")
+rangeCorner.CornerRadius = UDim.new(0, 6)
+rangeCorner.Parent = rangeSlider
+
+local rangeStroke = Instance.new("UIStroke")
+rangeStroke.Color = Color3.fromRGB(255, 255, 255)
+rangeStroke.Thickness = 1
+rangeStroke.Parent = rangeSlider
+
+local rangeFill = Instance.new("Frame")
+rangeFill.Size = UDim2.new(0, 0, 1, 0)
+rangeFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+rangeFill.BorderSizePixel = 0
+rangeFill.Parent = rangeSlider
+
+local rangeFillCorner = Instance.new("UICorner")
+rangeFillCorner.CornerRadius = UDim.new(0, 6)
+rangeFillCorner.Parent = rangeFill
+
+local minRange = 50
+local function setRangeFromX(x, width)
+    local ratio = math.clamp(x / width, 0, 1)
+    itemRange = math.floor(minRange + (maxItemRange - minRange) * ratio)
+    rangeLabel.Text = "Range: " .. itemRange
+    rangeFill.Size = UDim2.new(ratio, 0, 1, 0)
+    updateItemESP()
+end
+
+rangeSlider.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        setRangeFromX(input.Position.X - rangeSlider.AbsolutePosition.X, rangeSlider.AbsoluteSize.X)
+    end
+end)
+rangeSlider.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        if game:GetService("UserInputService"):IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+            setRangeFromX(input.Position.X - rangeSlider.AbsolutePosition.X, rangeSlider.AbsoluteSize.X)
+        end
+    end
+end)
+
+updateItemSection()
+
+task.spawn(function()
+    while ScreenGui.Parent do
+        updatePlayerESP()
+        updateItemESP()
+        task.wait(0.5)
+    end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        updatePlayerESP()
+    end)
+end)
+
+workspace.DescendantAdded:Connect(function(obj)
+    if itemEspEnabled and (obj:IsA("BasePart") or obj:IsA("Model")) then
+        task.wait(0.2)
+        updateItemESP()
+    end
+end)
+
+print("Sefscript GUI loaded")
