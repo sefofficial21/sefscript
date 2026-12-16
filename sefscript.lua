@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, alleen items in huidige regio, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alleen echte items, max 30 highlights)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,7 +233,7 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 40
+local MAX_ITEM_HIGHLIGHTS = 30
 local createdHighlights = {}
 local itemTags = {}
 
@@ -401,7 +401,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alleen echte items; sluit omgeving/gebouwen/voertuigen uit
+-- Alleen echte items (geen gebouwen, voertuigen, omgeving)
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -414,7 +414,7 @@ local function isItemObject(obj)
 
     local n = cleanItemName(obj.Name):lower()
 
-    -- Sluit omgeving, gebouwen, voertuigen, lampen, hekken, bomen, trappen, muren enz. uit
+    -- Harde uitsluitingen (omgeving/gebouwen/voertuigen)
     if n == "part" or n == "parts" or n:find("rimpart") or n:find("hitbox")
         or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
@@ -431,7 +431,7 @@ local function isItemObject(obj)
         return false
     end
 
-    -- Alleen echte itemnamen
+    -- Echte items
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
