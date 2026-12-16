@@ -1,12 +1,11 @@
 -- ==========================================
--- Sefscript GUI (Naam + Hacker + Item Namen + ALT)
+-- Sefscript GUI (ALT ingedrukt = muis vrij, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
--- Optioneel: als je een eigen Roblox afbeelding ID hebt voor je hacker-plaatje, zet hem hier (bijv. "rbxassetid://123456789")
 local HACKER_IMAGE_ID = ""
 
 if playerGui:FindFirstChild("SefscriptLoader") then
@@ -120,7 +119,6 @@ MainStroke.Color = Color3.fromRGB(60, 60, 80)
 MainStroke.Thickness = 1
 MainStroke.Parent = MainFrame
 
--- Watermark / hacker achtergrond in het venster
 local Watermark = Instance.new("TextLabel")
 Watermark.Size = UDim2.new(1, -20, 0, 60)
 Watermark.Position = UDim2.new(0, 10, 1, -80)
@@ -249,6 +247,7 @@ local itemEspEnabled = false
 local itemRange = 500
 local maxItemRange = 1000
 local createdHighlights = {}
+local itemTags = {}
 
 local function createButton(text, callback, parent, defaultColor, height)
     local Btn = Instance.new("TextButton")
@@ -338,34 +337,59 @@ local function updatePlayerESP()
     end
 end
 
--- Item ESP met stabiele naam-tag (geen flikkeren)
-local function setItemNameTag(obj, enabled)
-    local existing = obj:FindFirstChild("ItemNameGui")
-    if enabled and not existing then
-        local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
-        if not part then return end
+local function addItemTag(obj)
+    if itemTags[obj] then return end
+    local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+    if not part then return end
 
-        local gui = Instance.new("BillboardGui")
-        gui.Name = "ItemNameGui"
-        gui.Size = UDim2.new(0, 120, 0, 24)
-        gui.StudsOffset = Vector3.new(0, 2, 0)
-        gui.AlwaysOnTop = true
-        gui.MaxDistance = itemRange
-        gui.Parent = part
+    local gui = Instance.new("BillboardGui")
+    gui.Name = "ItemNameGui"
+    gui.Size = UDim2.new(0, 120, 0, 24)
+    gui.StudsOffset = Vector3.new(0, 2, 0)
+    gui.AlwaysOnTop = true
+    gui.MaxDistance = itemRange
+    gui.Parent = part
 
-        local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, 0, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Text = obj.Name
-        label.TextColor3 = Color3.fromRGB(255, 255, 255)
-        label.TextStrokeTransparency = 0
-        label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 12
-        label.Parent = gui
-    elseif not enabled and existing then
-        existing:Destroy()
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = obj.Name
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextStrokeTransparency = 0
+    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.Parent = gui
+
+    itemTags[obj] = gui
+end
+
+local function removeItemTag(obj)
+    if itemTags[obj] then
+        itemTags[obj]:Destroy()
+        itemTags[obj] = nil
     end
+    local existing = obj:FindFirstChild("ItemNameGui")
+    if existing then existing:Destroy() end
+end
+
+local function clearAllItemTags()
+    for obj, gui in pairs(itemTags) do
+        if gui then gui:Destroy() end
+    end
+    itemTags = {}
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") or obj:IsA("Model") then
+            local g = obj:FindFirstChild("ItemNameGui")
+            if g then g:Destroy() end
+        end
+    end
+end
+
+local function isItemObject(obj)
+    if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
+    local n = obj.Name:lower()
+    return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot") or n:find("cash")
 end
 
 local function updateItemESP()
@@ -376,12 +400,7 @@ local function updateItemESP()
                 createdHighlights[inst] = nil
             end
         end
-        for _, obj in ipairs(workspace:GetDescendants()) do
-            if obj:IsA("BasePart") or obj:IsA("Model") then
-                local gui = obj:FindFirstChild("ItemNameGui")
-                if gui then gui:Destroy() end
-            end
-        end
+        clearAllItemTags()
         return
     end
 
@@ -389,30 +408,17 @@ local function updateItemESP()
     if not myPos then return end
     myPos = myPos.Position
 
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("BasePart") or obj:IsA("Model") then
-            local n = obj.Name:lower()
-            if n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot") or n:find("cash") then
-                local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
-                local dist = (pos - myPos).Magnitude
-                local existing = obj:FindFirstChild("ItemESP_Highlight")
-
-                if dist <= itemRange then
-                    if not existing then
-                        local h = Instance.new("Highlight")
-                        h.Name = "ItemESP_Highlight"
-                        h.Parent = obj
-                        h.FillColor = Color3.fromRGB(80, 255, 120)
-                        h.OutlineColor = Color3.fromRGB(255, 255, 255)
-                        h.FillTransparency = 0.6
-                    end
-                    setItemNameTag(obj, true)
-                else
-                    if existing then
-                        existing:Destroy()
-                    end
-                    setItemNameTag(obj, false)
-                end
+    -- Alleen bestaande tags bijwerken op afstand (geen volledige workspace scan meer nodig)
+    for obj, gui in pairs(itemTags) do
+        if obj.Parent == nil or gui.Parent == nil then
+            itemTags[obj] = nil
+        else
+            local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+            local dist = (pos - myPos).Magnitude
+            if dist <= itemRange then
+                gui.Enabled = true
+            else
+                gui.Enabled = false
             end
         end
     end
@@ -546,13 +552,35 @@ local itemToggleBtn = createButton("Item ESP : OFF", function(b, stroke)
         b.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
         stroke.Color = Color3.fromRGB(80, 200, 120)
         b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        -- Activeer alle bestaande items één keer
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if isItemObject(obj) then
+                local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+                if myPos and (pos - myPos.Position).Magnitude <= itemRange then
+                    local h = Instance.new("Highlight")
+                    h.Name = "ItemESP_Highlight"
+                    h.Parent = obj
+                    h.FillColor = Color3.fromRGB(80, 255, 120)
+                    h.OutlineColor = Color3.fromRGB(255, 255, 255)
+                    h.FillTransparency = 0.6
+                    addItemTag(obj)
+                end
+            end
+        end
     else
         b.Text = "Item ESP : OFF"
         b.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
         stroke.Color = Color3.fromRGB(70, 70, 100)
         b.TextColor3 = Color3.fromRGB(230, 230, 245)
+        for inst, h in pairs(createdHighlights) do
+            if h and h.Name == "ItemESP_Highlight" then
+                h:Destroy()
+                createdHighlights[inst] = nil
+            end
+        end
+        clearAllItemTags()
     end
-    updateItemESP()
 end, itemContent, Color3.fromRGB(35, 35, 50), 28)
 
 local rangeLabel = Instance.new("TextLabel")
@@ -597,7 +625,6 @@ local function setRangeFromX(x, width)
     itemRange = math.floor(minRange + (maxItemRange - minRange) * ratio)
     rangeLabel.Text = "Range: " .. itemRange
     rangeFill.Size = UDim2.new(ratio, 0, 1, 0)
-    updateItemESP()
 end
 
 rangeSlider.InputBegan:Connect(function(input)
@@ -615,6 +642,34 @@ end)
 
 updateItemSection()
 
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        updatePlayerESP()
+    end)
+end)
+
+-- Nieuwe items worden direct herkend (geen continue dure scan)
+workspace.DescendantAdded:Connect(function(obj)
+    if not itemEspEnabled then return end
+    if not isItemObject(obj) then return end
+    task.wait(0.1)
+    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not myPos then return end
+    local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
+    if (pos - myPos.Position).Magnitude <= itemRange then
+        local h = Instance.new("Highlight")
+        h.Name = "ItemESP_Highlight"
+        h.Parent = obj
+        h.FillColor = Color3.fromRGB(80, 255, 120)
+        h.OutlineColor = Color3.fromRGB(255, 255, 255)
+        h.FillTransparency = 0.6
+        createdHighlights[obj] = h
+        addItemTag(obj)
+    end
+end)
+
+-- Alleen afstandscheck voor bestaande tags, niet de hele workspace
 task.spawn(function()
     while ScreenGui.Parent do
         updatePlayerESP()
@@ -623,38 +678,19 @@ task.spawn(function()
     end
 end)
 
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
-        updatePlayerESP()
-    end)
-end)
-
-workspace.DescendantAdded:Connect(function(obj)
-    if itemEspEnabled and (obj:IsA("BasePart") or obj:IsA("Model")) then
-        task.wait(0.2)
-        updateItemESP()
-    end
-end)
-
 -- ==========================================
--- ALT-KNOP VOOR MUIS VRIJMAKEN / VASTZETTEN
+-- ALT INGEDRUKT HOUDEN = MUIS VRIJ, LOSLATEN = VAST
 -- ==========================================
-local mouseFree = false
-
-local function updateMouse()
-    if mouseFree then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-        UserInputService.MouseIconEnabled = true
-    else
-        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-    end
-end
-
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
-        mouseFree = not mouseFree
-        updateMouse()
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        UserInputService.MouseIconEnabled = true
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input, gameProcessed)
+    if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
+        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
     end
 end)
 
