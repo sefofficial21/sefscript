@@ -3,6 +3,7 @@
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -656,11 +657,12 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- F1 = MUIS VRIJ / VAST
+-- F1 = MUIS VRIJ / VAST (forceert vrij blijven)
 -- ==========================================
 local mouseFree = false
-local function toggleMouse()
-    mouseFree = not mouseFree
+
+local function setMouseFree(state)
+    mouseFree = state
     if mouseFree then
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         UserInputService.MouseIconEnabled = true
@@ -671,7 +673,14 @@ end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if input.KeyCode == Enum.KeyCode.F1 then
-        toggleMouse()
+        setMouseFree(not mouseFree)
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if mouseFree then
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        UserInputService.MouseIconEnabled = true
     end
 end)
 
