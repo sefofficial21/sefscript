@@ -1,14 +1,18 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator ESP (v10 - exact list + floating + lag-free)
+-- SEFSCRIPT - Criminal Simulator ESP (v11 - high-end loading + exact names + working colors)
 -- ============================================================
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
 local TITEL = "sefscript"
 
+-- ============================================================
+-- ITEM NAMEN (exact uit jouw lijst)
+-- ============================================================
 local ITEM_NAMEN = {
     "50 Gift Card", "$100 Gift Card", "$200 Gift Card", "$500 Gift Card",
     "Among the Sierra Nevada", "Antique Coffee Grinder", "Antique Vase",
@@ -44,9 +48,15 @@ local ITEM_NAMEN = {
     "Watch Collection", "Water Lilies by Monet", "Wireless Earbuds"
 }
 
--- Snelle lookup op exacte naam (hoofdlettergevoelig)
+-- Genormaliseerde lookup: lowercase, zonder spaties en zonder leestekens
+local function normalize(s)
+    return s:lower():gsub("%s+", ""):gsub("[%p]", "")
+end
+
 local itemSet = {}
 for _, naam in ipairs(ITEM_NAMEN) do
+    itemSet[normalize(naam)] = true
+    -- ook exacte naam zonder normalisatie toevoegen
     itemSet[naam] = true
 end
 
@@ -69,7 +79,7 @@ local bgColor = Color3.fromRGB(14, 14, 20)
 local panelColor = Color3.fromRGB(22, 22, 30)
 
 -- ============================================================
--- LAADSCHERM
+-- HIGH-END LAADSCHERM
 -- ============================================================
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "LaadScherm"
@@ -81,17 +91,88 @@ loadingFrame.Size = UDim2.new(1, 0, 1, 0)
 loadingFrame.BackgroundColor3 = Color3.fromRGB(5, 5, 10)
 loadingFrame.Parent = loadingGui
 
-local naamLabel = Instance.new("TextLabel")
-naamLabel.Size = UDim2.new(0, 600, 0, 100)
-naamLabel.Position = UDim2.new(0.5, -300, 0.5, -60)
-naamLabel.BackgroundTransparency = 1
-naamLabel.Text = TITEL
-naamLabel.TextColor3 = guiAccent
-naamLabel.Font = Enum.Font.GothamBlack
-naamLabel.TextSize = 72
-naamLabel.Parent = loadingFrame
+local glow = Instance.new("Frame")
+glow.Size = UDim2.new(0, 700, 0, 260)
+glow.Position = UDim2.new(0.5, -350, 0.5, -130)
+glow.BackgroundColor3 = guiAccent
+glow.BackgroundTransparency = 0.75
+glow.BorderSizePixel = 0
+glow.Parent = loadingFrame
+local glowCorner = Instance.new("UICorner")
+glowCorner.CornerRadius = UDim.new(0, 60)
+glowCorner.Parent = glow
 
-task.wait(0.6)
+local welcomeLabel = Instance.new("TextLabel")
+welcomeLabel.Size = UDim2.new(0, 800, 0, 100)
+welcomeLabel.Position = UDim2.new(0.5, -400, 0.5, -110)
+welcomeLabel.BackgroundTransparency = 1
+welcomeLabel.Text = "Welcome to sefscript"
+welcomeLabel.TextColor3 = guiAccent
+welcomeLabel.Font = Enum.Font.GothamBlack
+welcomeLabel.TextSize = 56
+welcomeLabel.TextTransparency = 1
+welcomeLabel.Parent = loadingFrame
+
+local subLabel = Instance.new("TextLabel")
+subLabel.Size = UDim2.new(0, 800, 0, 50)
+subLabel.Position = UDim2.new(0.5, -400, 0.5, 0)
+subLabel.BackgroundTransparency = 1
+subLabel.Text = "CRIMINAL SIMULATOR ESP"
+subLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+subLabel.Font = Enum.Font.GothamMedium
+subLabel.TextSize = 20
+subLabel.TextTransparency = 1
+subLabel.Parent = loadingFrame
+
+local discordLabel = Instance.new("TextLabel")
+discordLabel.Size = UDim2.new(0, 800, 0, 40)
+discordLabel.Position = UDim2.new(0.5, -400, 0.5, 90)
+discordLabel.BackgroundTransparency = 1
+discordLabel.Text = "Add 16s_ on Discord to report bugs"
+discordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+discordLabel.Font = Enum.Font.GothamBold
+discordLabel.TextSize = 18
+discordLabel.TextTransparency = 1
+discordLabel.Parent = loadingFrame
+
+local barBg = Instance.new("Frame")
+barBg.Size = UDim2.new(0, 500, 0, 8)
+barBg.Position = UDim2.new(0.5, -250, 0.5, 160)
+barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+barBg.BorderSizePixel = 0
+barBg.Parent = loadingFrame
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = guiAccent
+barFill.BorderSizePixel = 0
+barFill.Parent = barBg
+
+local fadeIn1 = TweenService:Create(welcomeLabel, TweenInfo.new(1, Enum.EasingStyle.Back), {TextTransparency = 0})
+local fadeIn2 = TweenService:Create(subLabel, TweenInfo.new(1, Enum.EasingStyle.Quad), {TextTransparency = 0})
+local fadeIn3 = TweenService:Create(discordLabel, TweenInfo.new(1, Enum.EasingStyle.Quad), {TextTransparency = 0})
+local barAnim = TweenService:Create(barFill, TweenInfo.new(2.5, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 1, 0)})
+
+fadeIn1:Play()
+fadeIn2:Play()
+fadeIn3:Play()
+barAnim:Play()
+
+task.wait(3)
+
+local fadeOut1 = TweenService:Create(welcomeLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {TextTransparency = 1})
+local fadeOut2 = TweenService:Create(subLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {TextTransparency = 1})
+local fadeOut3 = TweenService:Create(discordLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {TextTransparency = 1})
+local barFade1 = TweenService:Create(barBg, TweenInfo.new(0.8), {BackgroundTransparency = 1})
+local barFade2 = TweenService:Create(barFill, TweenInfo.new(0.8), {BackgroundTransparency = 1})
+
+fadeOut1:Play()
+fadeOut2:Play()
+fadeOut3:Play()
+barFade1:Play()
+barFade2:Play()
+fadeOut1.Completed:Wait()
+
 loadingGui:Destroy()
 
 -- ============================================================
@@ -500,7 +581,7 @@ playerAdd((function()
 end)(), 58)
 
 -- ============================================================
--- COLORS TAB
+-- COLORS TAB (directe updates op bestaande highlights/labels)
 -- ============================================================
 local vasteKleuren = {
     {naam = "Red", kleur = Color3.fromRGB(255, 0, 0)},
@@ -513,11 +594,38 @@ local vasteKleuren = {
 }
 
 local kleurTargets = {
-    {naam = "Item ESP", setter = function(c) itemKleur = c end},
-    {naam = "Player ESP", setter = function(c) playerKleur = c end},
-    {naam = "Guard ESP", setter = function(c) guardKleur = c end},
-    {naam = "Police ESP", setter = function(c) policeKleur = c end},
-    {naam = "NPC ESP", setter = function(c) npcKleur = c end},
+    {naam = "Item ESP", setter = function(c)
+        itemKleur = c
+        for obj, _ in pairs(itemHighlights) do maakHighlight(obj, itemKleur) end
+        for obj, _ in pairs(itemLabels) do maakLabel(obj, obj.Name, itemKleur) end
+    end},
+    {naam = "Player ESP", setter = function(c)
+        playerKleur = c
+        for obj, _ in pairs(playerHighlights) do
+            if Players:GetPlayerFromCharacter(obj) then maakHighlight(obj, playerKleur) end
+        end
+    end},
+    {naam = "Guard ESP", setter = function(c)
+        guardKleur = c
+        for obj, _ in pairs(playerHighlights) do
+            if obj.Name:lower():find("guard") then maakHighlight(obj, guardKleur) end
+        end
+    end},
+    {naam = "Police ESP", setter = function(c)
+        policeKleur = c
+        for obj, _ in pairs(playerHighlights) do
+            local n = obj.Name:lower()
+            if n:find("police") or n:find("politie") or n:find("cop") then maakHighlight(obj, policeKleur) end
+        end
+    end},
+    {naam = "NPC ESP", setter = function(c)
+        npcKleur = c
+        for obj, _ in pairs(playerHighlights) do
+            if not Players:GetPlayerFromCharacter(obj) and not obj.Name:lower():find("guard") and not obj.Name:lower():find("police") and not obj.Name:lower():find("politie") and not obj.Name:lower():find("cop") then
+                maakHighlight(obj, npcKleur)
+            end
+        end
+    end},
     {naam = "GUI Theme", setter = function(c)
         guiAccent = c
         titleBar.BackgroundColor3 = c
@@ -615,7 +723,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ============================================================
--- ESP LOGICA (exacte namen + floating labels, zeer licht)
+-- ESP LOGICA
 -- ============================================================
 local itemHighlights = {}
 local playerHighlights = {}
@@ -689,7 +797,8 @@ local function scanItems()
 
     for _, obj in pairs(workspace:GetDescendants()) do
         if obj:IsA("BasePart") then
-            if itemSet[obj.Name] then
+            local naam = obj.Name
+            if itemSet[naam] or itemSet[normalize(naam)] then
                 local afstand = (obj.Position - pos).Magnitude
                 if afstand <= itemAfstand then
                     if not itemHighlights[obj] then
@@ -697,7 +806,7 @@ local function scanItems()
                         itemHighlights[obj] = true
                     end
                     if not itemLabels[obj] then
-                        maakLabel(obj, obj.Name, itemKleur)
+                        maakLabel(obj, naam, itemKleur)
                         itemLabels[obj] = true
                     end
                 else
