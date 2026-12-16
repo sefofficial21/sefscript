@@ -1,5 +1,5 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator Aimbot + ESP (v13)
+-- SEFSCRIPT - Criminal Simulator Aimbot + ESP (v14)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -78,8 +78,8 @@ local panelColor = Color3.fromRGB(22, 22, 30)
 
 -- Aimbot state
 local aimbotEnabled = false
-local aimbotTargetMode = "Head" -- Head / Body / Legs
-local aimbotTeamMode = "Players" -- Players / Guards / Police / NPCs
+local aimbotTargetMode = "Head"
+local aimbotTeamMode = "Players"
 local aimbotSmoothness = 50
 local aimbotPrediction = 0
 local aimbotFOV = 25
@@ -352,7 +352,7 @@ end
 -- ============================================================
 -- TOGGLE KNOP
 -- ============================================================
-local function maakToggle(parent, tekst, startWaarde, callback)
+local function maakToggle(tekst, startWaarde, callback)
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, 0, 0, 36)
     f.BackgroundTransparency = 1
@@ -380,7 +380,7 @@ end
 -- ============================================================
 -- SLIDER
 -- ============================================================
-local function maakSlider(parent, labelText, minVal, maxVal, startVal, callback)
+local function maakSlider(labelText, minVal, maxVal, startVal, callback)
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, 0, 0, 58)
     f.BackgroundTransparency = 1
@@ -441,9 +441,8 @@ end
 -- AIMBOT TAB
 -- ============================================================
 local aimbotCat = maakCategorie(aimbotScroll, "AIMBOT")
-aimbotCat(maakToggle(nil, "Aimbot", false, function(v) aimbotEnabled = v end), 36)
+aimbotCat(maakToggle("Aimbot", false, function(v) aimbotEnabled = v end), 36)
 
--- Target mode
 aimbotCat((function()
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, 0, 0, 36)
@@ -469,7 +468,6 @@ aimbotCat((function()
     return f
 end)(), 36)
 
--- Team mode
 aimbotCat((function()
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, 0, 0, 36)
@@ -495,23 +493,23 @@ aimbotCat((function()
     return f
 end)(), 36)
 
-aimbotCat(maakSlider(aimbotScroll, "Smoothness", 1, 100, aimbotSmoothness, function(v) aimbotSmoothness = v end), 58)
-aimbotCat(maakSlider(aimbotScroll, "Prediction", 0, 10, aimbotPrediction, function(v) aimbotPrediction = v end), 58)
-aimbotCat(maakSlider(aimbotScroll, "FOV Circle", 5, 25, aimbotFOV, function(v) aimbotFOV = v end), 58)
+aimbotCat(maakSlider("Smoothness", 1, 100, aimbotSmoothness, function(v) aimbotSmoothness = v end), 58)
+aimbotCat(maakSlider("Prediction", 0, 10, aimbotPrediction, function(v) aimbotPrediction = v end), 58)
+aimbotCat(maakSlider("FOV Circle", 5, 200, aimbotFOV, function(v) aimbotFOV = v end), 58)
 
 -- ============================================================
 -- ESP TAB
 -- ============================================================
 local itemCat = maakCategorie(espScroll, "ITEM ESP")
-itemCat(maakToggle(nil, "Item ESP", false, function(v) itemESPEnabled = v end), 36)
-itemCat(maakSlider(espScroll, "Item Range", 10, 600, itemAfstand, function(v) itemAfstand = v end), 58)
+itemCat(maakToggle("Item ESP", false, function(v) itemESPEnabled = v end), 36)
+itemCat(maakSlider("Item Range", 10, 600, itemAfstand, function(v) itemAfstand = v end), 58)
 
 local playerCat = maakCategorie(espScroll, "PLAYER / NPC ESP")
-playerCat(maakToggle(nil, "Player ESP", false, function(v) playerESPEnabled = v end), 36)
-playerCat(maakToggle(nil, "Guard ESP", false, function(v) guardESPEnabled = v end), 36)
-playerCat(maakToggle(nil, "Police ESP", false, function(v) policeESPEnabled = v end), 36)
-playerCat(maakToggle(nil, "NPC ESP", false, function(v) npcESPEnabled = v end), 36)
-playerCat(maakSlider(espScroll, "Player Range", 10, 1000, playerAfstand, function(v) playerAfstand = v end), 58)
+playerCat(maakToggle("Player ESP", false, function(v) playerESPEnabled = v end), 36)
+playerCat(maakToggle("Guard ESP", false, function(v) guardESPEnabled = v end), 36)
+playerCat(maakToggle("Police ESP", false, function(v) policeESPEnabled = v end), 36)
+playerCat(maakToggle("NPC ESP", false, function(v) npcESPEnabled = v end), 36)
+playerCat(maakSlider("Player Range", 10, 1000, playerAfstand, function(v) playerAfstand = v end), 58)
 
 -- ============================================================
 -- COLORS TAB
@@ -528,7 +526,7 @@ local vasteKleuren = {
 
 local kleurTargets = {
     {naam = "Item ESP", setter = function(c) itemKleur = c; for obj in pairs(itemHighlights) do maakHighlight(obj, itemKleur) end; for obj in pairs(itemLabels) do maakLabel(obj, obj.Name, itemKleur) end end},
-    {naam = "Player ESP", setter = function(c) playerKleur = c; for obj in pairs(playerHighlights) do if Players:GetPlayerFromCharacter(obj) then maakHighlight(obj, playerKleur) end end end},
+    {naam = "Player ESP", setter = function(c) playerKleur = c; for obj in pairs(playerHighlights) do if Players:GetPlayerFromCharacter(obj) and obj ~= LocalPlayer.Character then maakHighlight(obj, playerKleur) end end end},
     {naam = "Guard ESP", setter = function(c) guardKleur = c; for obj in pairs(playerHighlights) do if obj.Name:lower():find("guard") then maakHighlight(obj, guardKleur) end end end},
     {naam = "Police ESP", setter = function(c) policeKleur = c; for obj in pairs(playerHighlights) do local n = obj.Name:lower(); if n:find("police") or n:find("politie") or n:find("cop") then maakHighlight(obj, policeKleur) end end end},
     {naam = "NPC ESP", setter = function(c) npcKleur = c; for obj in pairs(playerHighlights) do local n = obj.Name:lower(); if not Players:GetPlayerFromCharacter(obj) and not n:find("guard") and not n:find("police") and not n:find("politie") and not n:find("cop") then maakHighlight(obj, npcKleur) end end end},
@@ -706,7 +704,7 @@ local function scanPlayers()
                 local afstand = (root.Position - pos).Magnitude
                 if afstand <= playerAfstand then
                     local naamLower = obj.Name:lower()
-                    local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil
+                    local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil and obj ~= LocalPlayer.Character
                     local isGuard = naamLower:find("guard") ~= nil
                     local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
                     local isNPC = not isSpeler and not isGuard and not isPolice
@@ -730,7 +728,7 @@ local function scanPlayers()
 end
 
 -- ============================================================
--- AIMBOT LOGICA
+-- AIMBOT + FOV CIRCLE
 -- ============================================================
 local fovCircleGui = Instance.new("ScreenGui")
 fovCircleGui.Name = "FOVCircle"
@@ -742,11 +740,9 @@ fovCircle.Size = UDim2.new(0, aimbotFOV * 2, 0, aimbotFOV * 2)
 fovCircle.Position = UDim2.new(0.5, -aimbotFOV, 0.5, -aimbotFOV)
 fovCircle.BackgroundTransparency = 1
 fovCircle.Parent = fovCircleGui
-
 local fovCorner = Instance.new("UICorner")
 fovCorner.CornerRadius = UDim.new(1, 0)
 fovCorner.Parent = fovCircle
-
 local fovStroke = Instance.new("UIStroke")
 fovStroke.Color = Color3.fromRGB(255, 255, 255)
 fovStroke.Thickness = 2
@@ -759,6 +755,9 @@ local function updateFOVCircle()
     fovCircle.Visible = aimbotEnabled
 end
 
+local cachedTarget = nil
+local lastTargetScan = 0
+
 local function getTarget()
     local character = LocalPlayer.Character
     if not character or not character:FindFirstChild("HumanoidRootPart") then return nil end
@@ -766,10 +765,11 @@ local function getTarget()
     local screenCenter = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
     local closest, closestDist = nil, aimbotFOV
 
+    -- Snelle check: spelers + modellen
     for _, obj in pairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj:FindFirstChild("Humanoid") then
             local naamLower = obj.Name:lower()
-            local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil
+            local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil and obj ~= LocalPlayer.Character
             local isGuard = naamLower:find("guard") ~= nil
             local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
             local isNPC = not isSpeler and not isGuard and not isPolice
@@ -799,15 +799,19 @@ end
 
 RunService.RenderStepped:Connect(function()
     updateFOVCircle()
+
     if aimbotEnabled then
-        local target = getTarget()
-        if target then
+        local now = tick()
+        if now - lastTargetScan > 0.1 then
+            cachedTarget = getTarget()
+            lastTargetScan = now
+        end
+
+        if cachedTarget and cachedTarget.Parent then
             local camera = workspace.CurrentCamera
-            local predictedPos = target.Position
-            local velocity = target.AssemblyLinearVelocity
-            predictedPos = predictedPos + velocity * (aimbotPrediction / 10)
+            local predictedPos = cachedTarget.Position + cachedTarget.AssemblyLinearVelocity * (aimbotPrediction / 10)
             local targetCFrame = CFrame.new(camera.CFrame.Position, predictedPos)
-            camera.CFrame = camera.CFrame:Lerp(targetCFrame, 1 / (aimbotSmoothness / 10))
+            camera.CFrame = camera.CFrame:Lerp(targetCFrame, math.clamp(1 / (aimbotSmoothness / 10), 0.01, 1))
         end
     end
 end)
