@@ -322,7 +322,6 @@ local function updatePlayerESP()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
 
-    -- Echte spelers
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
             local cat = getCategoryFromText(player.Name .. " " .. (player.Team and player.Team.Name or ""))
@@ -354,7 +353,6 @@ local function updatePlayerESP()
         end
     end
 
-    -- NPC modellen
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
             if not Players:GetPlayerFromCharacter(obj) then
@@ -644,7 +642,7 @@ createPlayerCategoryButton("NPC", "npc", Color3.fromRGB(40, 110, 70))
 
 refreshPlayerButtons()
 
--- Player range label + slider
+-- Player range slider
 local playerRangeLabel = Instance.new("TextLabel")
 playerRangeLabel.Size = UDim2.new(1, -8, 0, 16)
 playerRangeLabel.BackgroundTransparency = 1
