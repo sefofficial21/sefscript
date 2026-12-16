@@ -1,870 +1,907 @@
--- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, werkende Item ESP)
--- ==========================================
+-- ============================================================
+-- SEFSCRIPT - Criminal Simulator ESP (v6 - single color row + draggable + visible collapse)
+-- ============================================================
+
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
-local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-if playerGui:FindFirstChild("SefscriptLoader") then playerGui.SefscriptLoader:Destroy() end
-if playerGui:FindFirstChild("Sefscript") then playerGui.Sefscript:Destroy() end
+local TITEL = "sefscript"
 
--- ==========================================
--- LAADSCHERM
--- ==========================================
-local LoaderGui = Instance.new("ScreenGui")
-LoaderGui.Name = "SefscriptLoader"
-LoaderGui.ResetOnSpawn = false
-LoaderGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-LoaderGui.DisplayOrder = 999
-LoaderGui.Parent = playerGui
+local ITEM_NAMEN = {
+	"$50 Gift Card", "$100 Gift Card", "$200 Gift Card", "$500 Gift Card",
+	"Among the Sierra Nevada", "Ancient Gold Mask", "Antique Coffee Grinder",
+	"Antique Copper Boiler", "Antique Radio", "Antique Rifle", "Antique Vase",
+	"Armored Truck Key", "Backup Hard Drives", "Bag of Cash", "Banjo",
+	"Bank Money Bag", "Bearer Bonds", "Beef Jerky", "Bicycle", "Big Screen TV",
+	"Binoculars", "Black Square by Malevich", "Bolo Tie", "Boombox",
+	"Box of Candy Bars", "Box of Fine Chocolates", "Brick of Cash",
+	"Briefcase of Cash", "Bronze Bucking Bronco", "Camera", "Car Engine",
+	"Car Tire", "Carton of Gum", "Case of Energy Drinks", "Case of Soda",
+	"Case of Watches", "Cash Box", "Cast Iron Skillet", "Chainsaw", "Cold Key",
+	"Composition", "Copper Wire Spool", "Corporate Seal", "Cowboy Hat",
+	"Crate of Electronics", "Crate of Gold Bullion", "Crate of Hot Sauce",
+	"Credit Card", "Crypto Hardware Wallet", "Crypto Miner", "Crystal Award",
+	"Crystal Decanter", "Desert Map", "Designer Handbag", "Designer Jacket",
+	"Designer Shirt", "Designer Suitcase", "Designer Sunglasses",
+	"Desktop Computer", "Diamond Grillz", "Diamond Necklace", "Diamond Ring",
+	"Diamond Tiara", "Dirt Bike", "Drone", "Emerald Necklace",
+	"Engraved Gold Revolver", "Espresso Machine", "Evidence Bag: Diamonds",
+	"Flat Screen TV", "Game Console", "Gaming PC", "Gold Bars", "Gold Chain",
+	"Gold Coins", "Gold Fountain Pen", "Gold Nugget", "Gold Pan",
+	"Gold Pocket Watch", "Gold Service Bell", "Gold Watch", "Gold-Plated Phone",
+	"Golden Fitz Statue", "Guitar", "Hair Dryer", "Harmonica", "Headphones",
+	"Horse Thieves", "Jade Dragon", "Jar of Coins", "Jeweled Imperial Egg",
+	"Jeweled Skull", "Jewelry Box", "Land Deed", "Laptop", "Lasso",
+	"Leather Saddle", "Longhorn Skull", "Lottery Tickets", "Ltd Sneakers (Black)",
+	"Ltd Sneakers (Blue)", "Ltd Sneakers (Green)", "Ltd Sneakers (Purple)",
+	"Ltd Sneakers (Red)", "Ltd Sneakers (White)", "Luxury Watch", "Mail",
+	"Master Key Card", "Merger Files", "Meteorite Fragment", "Microwave",
+	"Moped", "Motor Oil", "Oil Lantern", "Old TV", "Package", "Painting",
+	"Perfume", "Persian Rug", "Phone", "Pizza Box", "Platinum Record",
+	"Police Radio", "Pouch of Gold Dust", "Power Drill", "Pueblo Pottery",
+	"Riot Shield", "Rusty's Journal", "Seized Cash", "Sheriff Badge",
+	"Silk Scarf", "Silver Belt Buckle", "Silver Candlesticks",
+	"Silver Hand Mirror", "Silver Ingot", "Silver Spurs", "Silverware Set",
+	"Skateboard", "Smart Speaker", "Smartwatch", "Snake Skin Boots", "Sneakers",
+	"Stack of Cash", "Stack of Gold Ingots", "Stand Mixer", "Stock Certificates",
+	"Straight Razor", "Street Art Canvas", "Sweet Tea", "Tablet",
+	"The Blue Monarch", "The Midtown Diamond", "The Starry Night", "Tip Jar",
+	"Toolbox", "Turquoise Necklace", "Turquoise Ring", "TV", "Typewriter",
+	"Vintage Boots", "Vinyl Records", "Wagon Wheel", "Wallet",
+	"Watch Collection", "Water Lilies by Monet", "Wireless Earbuds"
+}
 
-local LoaderFrame = Instance.new("Frame")
-LoaderFrame.Size = UDim2.new(0, 300, 0, 120)
-LoaderFrame.Position = UDim2.new(0.5, -150, 0.5, -60)
-LoaderFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-LoaderFrame.BorderSizePixel = 0
-LoaderFrame.Parent = LoaderGui
+local itemLookup = {}
+for _, naam in ipairs(ITEM_NAMEN) do
+	itemLookup[naam:lower()] = true
+end
 
-local LoaderCorner = Instance.new("UICorner")
-LoaderCorner.CornerRadius = UDim.new(0, 12)
-LoaderCorner.Parent = LoaderFrame
+-- ============================================================
+-- INSTELLINGEN (alles start UIT, afstand start op 10)
+-- ============================================================
+local itemESPEnabled = false
+local playerESPEnabled = false
+local guardESPEnabled = false
+local policeESPEnabled = false
+local npcESPEnabled = false
 
-local LoaderStroke = Instance.new("UIStroke")
-LoaderStroke.Color = Color3.fromRGB(100, 200, 255)
-LoaderStroke.Thickness = 1
-LoaderStroke.Parent = LoaderFrame
+local itemAfstand = 10
+local playerAfstand = 10
 
-local LoaderTitle = Instance.new("TextLabel")
-LoaderTitle.Size = UDim2.new(1, -20, 0, 40)
-LoaderTitle.Position = UDim2.new(0, 12, 0, 10)
-LoaderTitle.BackgroundTransparency = 1
-LoaderTitle.Text = "👨‍💻 SEFOFFICIAL"
-LoaderTitle.TextColor3 = Color3.fromRGB(220, 220, 255)
-LoaderTitle.Font = Enum.Font.GothamBold
-LoaderTitle.TextSize = 15
-LoaderTitle.TextXAlignment = Enum.TextXAlignment.Left
-LoaderTitle.Parent = LoaderFrame
+local itemKleur = Color3.fromRGB(0, 255, 100)
+local playerKleur = Color3.fromRGB(255, 50, 50)
+local guardKleur = Color3.fromRGB(255, 200, 0)
+local policeKleur = Color3.fromRGB(0, 150, 255)
+local npcKleur = Color3.fromRGB(200, 0, 255)
+local guiAccent = Color3.fromRGB(0, 140, 255)
+local bgColor = Color3.fromRGB(14, 14, 20)
+local panelColor = Color3.fromRGB(22, 22, 30)
 
-local LoaderSub = Instance.new("TextLabel")
-LoaderSub.Size = UDim2.new(1, -20, 0, 18)
-LoaderSub.Position = UDim2.new(0, 12, 0, 38)
-LoaderSub.BackgroundTransparency = 1
-LoaderSub.Text = "SEFSCRIPT LOADING..."
-LoaderSub.TextColor3 = Color3.fromRGB(150, 150, 180)
-LoaderSub.Font = Enum.Font.Gotham
-LoaderSub.TextSize = 11
-LoaderSub.TextXAlignment = Enum.TextXAlignment.Left
-LoaderSub.Parent = LoaderFrame
+-- ============================================================
+-- 1. LAADSCHERM + ANIMATIE
+-- ============================================================
+local loadingGui = Instance.new("ScreenGui")
+loadingGui.Name = "LaadScherm"
+loadingGui.IgnoreGuiInset = true
+loadingGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local BarBg = Instance.new("Frame")
-BarBg.Size = UDim2.new(1, -40, 0, 14)
-BarBg.Position = UDim2.new(0, 20, 0, 76)
-BarBg.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-BarBg.BorderSizePixel = 0
-BarBg.Parent = LoaderFrame
+local loadingFrame = Instance.new("Frame")
+loadingFrame.Size = UDim2.new(1, 0, 1, 0)
+loadingFrame.BackgroundColor3 = Color3.fromRGB(5, 5, 10)
+loadingFrame.Parent = loadingGui
 
-local BarBgCorner = Instance.new("UICorner")
-BarBgCorner.CornerRadius = UDim.new(0, 6)
-BarBgCorner.Parent = BarBg
+local glow = Instance.new("Frame")
+glow.Size = UDim2.new(0, 500, 0, 200)
+glow.Position = UDim2.new(0.5, -250, 0.5, -100)
+glow.BackgroundColor3 = guiAccent
+glow.BackgroundTransparency = 0.7
+glow.BorderSizePixel = 0
+glow.Parent = loadingFrame
+local glowCorner = Instance.new("UICorner")
+glowCorner.CornerRadius = UDim.new(0, 40)
+glowCorner.Parent = glow
 
-local BarFill = Instance.new("Frame")
-BarFill.Size = UDim2.new(0, 0, 1, 0)
-BarFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
-BarFill.BorderSizePixel = 0
-BarFill.Parent = BarBg
+local naamLabel = Instance.new("TextLabel")
+naamLabel.Size = UDim2.new(0, 600, 0, 100)
+naamLabel.Position = UDim2.new(0.5, -300, 0.5, -60)
+naamLabel.BackgroundTransparency = 1
+naamLabel.Text = TITEL
+naamLabel.TextColor3 = guiAccent
+naamLabel.Font = Enum.Font.GothamBlack
+naamLabel.TextSize = 72
+naamLabel.TextTransparency = 1
+naamLabel.Parent = loadingFrame
 
-local BarFillCorner = Instance.new("UICorner")
-BarFillCorner.CornerRadius = UDim.new(0, 6)
-BarFillCorner.Parent = BarFill
+local subLabel = Instance.new("TextLabel")
+subLabel.Size = UDim2.new(0, 600, 0, 40)
+subLabel.Position = UDim2.new(0.5, -300, 0.5, 40)
+subLabel.BackgroundTransparency = 1
+subLabel.Text = "CRIMINAL SIMULATOR ESP"
+subLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+subLabel.Font = Enum.Font.GothamMedium
+subLabel.TextSize = 20
+subLabel.TextTransparency = 1
+subLabel.Parent = loadingFrame
 
-task.spawn(function()
-    for i = 0, 100 do
-        BarFill.Size = UDim2.new(i / 100, 0, 1, 0)
-        task.wait(0.02)
-    end
-end)
+local barBg = Instance.new("Frame")
+barBg.Size = UDim2.new(0, 400, 0, 6)
+barBg.Position = UDim2.new(0.5, -200, 0.5, 100)
+barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+barBg.BorderSizePixel = 0
+barBg.Parent = loadingFrame
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = guiAccent
+barFill.BorderSizePixel = 0
+barFill.Parent = barBg
+
+local fadeIn = TweenService:Create(naamLabel, TweenInfo.new(1, Enum.EasingStyle.Back), {TextTransparency = 0})
+local fadeIn2 = TweenService:Create(subLabel, TweenInfo.new(1, Enum.EasingStyle.Quad), {TextTransparency = 0})
+local barAnim = TweenService:Create(barFill, TweenInfo.new(2, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 1, 0)})
+
+fadeIn:Play()
+fadeIn2:Play()
+barAnim:Play()
 
 task.wait(2.2)
-LoaderGui:Destroy()
 
--- ==========================================
--- HOOFD GUI
--- ==========================================
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "Sefscript"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = playerGui
+local fadeOut = TweenService:Create(naamLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {TextTransparency = 1})
+local fadeOut2 = TweenService:Create(subLabel, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {TextTransparency = 1})
+local barFade = TweenService:Create(barBg, TweenInfo.new(0.8), {BackgroundTransparency = 1})
+local barFade2 = TweenService:Create(barFill, TweenInfo.new(0.8), {BackgroundTransparency = 1})
 
-local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 310, 0, 470)
-MainFrame.Position = UDim2.new(0.5, -155, 0.5, -235)
-MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-MainFrame.BorderSizePixel = 0
-MainFrame.Parent = ScreenGui
+fadeOut:Play()
+fadeOut2:Play()
+barFade:Play()
+barFade2:Play()
+fadeOut.Completed:Wait()
 
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 12)
-MainCorner.Parent = MainFrame
+loadingGui:Destroy()
 
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(60, 60, 80)
-MainStroke.Thickness = 1
-MainStroke.Parent = MainFrame
+-- ============================================================
+-- 2. HIGH-END GUI
+-- ============================================================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SefscriptESP"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-local Watermark = Instance.new("TextLabel")
-Watermark.Size = UDim2.new(1, -20, 0, 60)
-Watermark.Position = UDim2.new(0, 10, 1, -80)
-Watermark.BackgroundTransparency = 1
-Watermark.Text = "👨‍💻 SEFOFFICIAL"
-Watermark.TextColor3 = Color3.fromRGB(255, 80, 80)
-Watermark.TextTransparency = 0.75
-Watermark.Font = Enum.Font.GothamBold
-Watermark.TextSize = 26
-Watermark.TextXAlignment = Enum.TextXAlignment.Center
-Watermark.Parent = MainFrame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 440, 0, 560)
+mainFrame.Position = UDim2.new(0, 20, 0, 20)
+mainFrame.BackgroundColor3 = bgColor
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
 
-local TitleBar = Instance.new("Frame")
-TitleBar.Size = UDim2.new(1, 0, 0, 32)
-TitleBar.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-TitleBar.BorderSizePixel = 0
-TitleBar.Parent = MainFrame
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = mainFrame
 
-local TitleCorner = Instance.new("UICorner")
-TitleCorner.CornerRadius = UDim.new(0, 12)
-TitleCorner.Parent = TitleBar
+local stroke = Instance.new("UIStroke")
+stroke.Color = guiAccent
+stroke.Thickness = 1.5
+stroke.Transparency = 0.5
+stroke.Parent = mainFrame
 
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -70, 1, 0)
-Title.Position = UDim2.new(0, 12, 0, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "👨‍💻 SEFOFFICIAL"
-Title.TextColor3 = Color3.fromRGB(220, 220, 255)
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 13
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = TitleBar
+-- Titelbalk (versleepbaar)
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 54)
+titleBar.BackgroundColor3 = panelColor
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
 
-local MinimizeBtn = Instance.new("TextButton")
-MinimizeBtn.Size = UDim2.new(0, 24, 0, 24)
-MinimizeBtn.Position = UDim2.new(1, -58, 0, 4)
-MinimizeBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 100)
-MinimizeBtn.Text = "—"
-MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-MinimizeBtn.Font = Enum.Font.GothamBold
-MinimizeBtn.TextSize = 13
-MinimizeBtn.Parent = TitleBar
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 14)
+titleCorner.Parent = titleBar
 
-local MinCorner = Instance.new("UICorner")
-MinCorner.CornerRadius = UDim.new(0, 5)
-MinCorner.Parent = MinimizeBtn
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -120, 1, 0)
+title.Position = UDim2.new(0, 16, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = TITEL .. " | CRIMINAL ESP"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
 
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 24, 0, 24)
-CloseBtn.Position = UDim2.new(1, -30, 0, 4)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-CloseBtn.Text = "X"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 12
-CloseBtn.Parent = TitleBar
+-- Collapse knop (duidelijk zichtbaar)
+local collapseBtn = Instance.new("TextButton")
+collapseBtn.Size = UDim2.new(0, 28, 0, 28)
+collapseBtn.Position = UDim2.new(1, -76, 0, 13)
+collapseBtn.BackgroundColor3 = guiAccent
+collapseBtn.Text = "–"
+collapseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+collapseBtn.Font = Enum.Font.GothamBold
+collapseBtn.TextSize = 18
+collapseBtn.Parent = titleBar
+local collapseCorner = Instance.new("UICorner")
+collapseCorner.CornerRadius = UDim.new(0, 6)
+collapseCorner.Parent = collapseBtn
 
-local CloseCorner = Instance.new("UICorner")
-CloseCorner.CornerRadius = UDim.new(0, 5)
-CloseCorner.Parent = CloseBtn
+local muisStatus = Instance.new("TextLabel")
+muisStatus.Size = UDim2.new(0, 120, 0, 20)
+muisStatus.Position = UDim2.new(1, -135, 0, 17)
+muisStatus.BackgroundTransparency = 1
+muisStatus.Text = "MOUSE: LOCKED"
+muisStatus.TextColor3 = Color3.fromRGB(255, 200, 0)
+muisStatus.Font = Enum.Font.GothamBold
+muisStatus.TextSize = 11
+muisStatus.TextXAlignment = Enum.TextXAlignment.Right
+muisStatus.Parent = titleBar
 
-CloseBtn.MouseButton1Click:Connect(function()
-    ScreenGui:Destroy()
+-- Versleepbare GUI via titelbalk
+local dragging = false
+local dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
 end)
 
-local Scroll = Instance.new("ScrollingFrame")
-Scroll.Size = UDim2.new(1, -16, 1, -42)
-Scroll.Position = UDim2.new(0, 8, 0, 36)
-Scroll.BackgroundTransparency = 1
-Scroll.BorderSizePixel = 0
-Scroll.ScrollBarThickness = 3
-Scroll.ScrollBarImageColor3 = Color3.fromRGB(100, 200, 255)
-Scroll.Parent = MainFrame
-
-local UIList = Instance.new("UIListLayout")
-UIList.Padding = UDim.new(0, 5)
-UIList.SortOrder = Enum.SortOrder.LayoutOrder
-UIList.Parent = Scroll
-
-local isCollapsed = false
-MinimizeBtn.MouseButton1Click:Connect(function()
-    isCollapsed = not isCollapsed
-    Scroll.Visible = not isCollapsed
-    MainFrame.Size = isCollapsed and UDim2.new(0, 310, 0, 32) or UDim2.new(0, 310, 0, 470)
-    MinimizeBtn.Text = isCollapsed and "+" or "—"
-end)
-
-local dragging, dragInput, dragStart, startPos
-TitleBar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        dragStart = input.Position
-        startPos = MainFrame.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
-    end
-end)
-TitleBar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        dragInput = input
-    end
-end)
 UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local delta = input.Position - dragStart
-        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-    end
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
 end)
 
-local playerEspEnabled = false
-local playerCategory = "all"
-local playerRange = 500
-local itemEspEnabled = false
-local itemRange = 500
-local minRange = 50
-local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 25
-local createdHighlights = {}
-local itemTags = {}
+-- Body
+local body = Instance.new("Frame")
+body.Size = UDim2.new(1, 0, 1, -54)
+body.Position = UDim2.new(0, 0, 0, 54)
+body.BackgroundTransparency = 1
+body.Parent = mainFrame
 
-local function createButton(text, callback, parent, defaultColor, height)
-    local Btn = Instance.new("TextButton")
-    Btn.Size = UDim2.new(1, -8, 0, height or 28)
-    Btn.BackgroundColor3 = defaultColor or Color3.fromRGB(35, 35, 50)
-    Btn.Text = text
-    Btn.TextColor3 = Color3.fromRGB(230, 230, 245)
-    Btn.Font = Enum.Font.Gotham
-    Btn.TextSize = 12
-    Btn.AutoButtonColor = false
-    Btn.Parent = parent or Scroll
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, -24, 0, 40)
+tabBar.Position = UDim2.new(0, 12, 0, 10)
+tabBar.BackgroundTransparency = 1
+tabBar.Parent = body
 
-    local Corner = Instance.new("UICorner")
-    Corner.CornerRadius = UDim.new(0, 6)
-    Corner.Parent = Btn
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 8)
+tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+tabLayout.Parent = tabBar
 
-    local Stroke = Instance.new("UIStroke")
-    Stroke.Color = Color3.fromRGB(90, 90, 130)
-    Stroke.Thickness = 1
-    Stroke.Parent = Btn
+local tabs = {}
+local tabFrames = {}
 
-    Btn.MouseButton1Click:Connect(function()
-        callback(Btn, Stroke)
-    end)
-    return Btn
+local function maakTab(naam)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 130, 0, 34)
+	btn.BackgroundColor3 = panelColor
+	btn.Text = naam
+	btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Parent = tabBar
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = btn
+
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, -24, 1, -66)
+	content.Position = UDim2.new(0, 12, 0, 58)
+	content.BackgroundTransparency = 1
+	content.Visible = false
+	content.Parent = body
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, 0, 1, 0)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.Parent = content
+
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 12)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = scroll
+
+	tabs[naam] = btn
+	tabFrames[naam] = content
+
+	btn.MouseButton1Click:Connect(function()
+		for naam2, frame in pairs(tabFrames) do
+			frame.Visible = (naam2 == naam)
+			tabs[naam2].BackgroundColor3 = (naam2 == naam) and guiAccent or panelColor
+			tabs[naam2].TextColor3 = (naam2 == naam) and Color3.fromRGB(255,255,255) or Color3.fromRGB(200,200,200)
+		end
+	end)
+
+	return content, scroll
 end
 
-local function getCategoryFromText(txt)
-    local all = txt:lower()
-    if all:find("police") or all:find("cop") or all:find("sheriff") or all:find("officer") or all:find("detective") then
-        return "police"
-    elseif all:find("guard") or all:find("security") then
-        return "guard"
-    else
-        return "npc"
-    end
-end
+local espContent, espScroll = maakTab("ESP")
+local colorsContent, colorsScroll = maakTab("Colors")
+local settingsContent, settingsScroll = maakTab("Settings")
 
-local function getNpcCategory(model)
-    local parts = { model.Name }
-    if model:FindFirstChild("Humanoid") and model.Humanoid.DisplayName ~= "" then
-        table.insert(parts, model.Humanoid.DisplayName)
-    end
-    for _, child in ipairs(model:GetChildren()) do
-        if child:IsA("StringValue") or child:IsA("ObjectValue") then
-            table.insert(parts, tostring(child.Value))
-            table.insert(parts, child.Name)
-        end
-    end
-    for attrName, attrValue in pairs(model:GetAttributes()) do
-        if type(attrValue) == "string" then
-            table.insert(parts, attrValue)
-        end
-        table.insert(parts, attrName)
-    end
-    return getCategoryFromText(table.concat(parts, " "))
-end
-
-local function setHighlight(instance, enabled, color)
-    local existing = instance:FindFirstChild("ESP_Highlight")
-    if enabled and not existing then
-        if #createdHighlights >= MAX_ITEM_HIGHLIGHTS then return end
-        local h = Instance.new("Highlight")
-        h.Name = "ESP_Highlight"
-        h.Parent = instance
-        h.FillColor = color
-        h.OutlineColor = Color3.fromRGB(255, 255, 255)
-        h.FillTransparency = 0.5
-        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-        createdHighlights[instance] = h
-    elseif not enabled and existing then
-        existing:Destroy()
-        createdHighlights[instance] = nil
-    elseif enabled and existing then
-        existing.FillColor = color
-        existing.OutlineColor = Color3.fromRGB(255, 255, 255)
-        existing.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    end
-end
-
-local npcCache = {}
-
-local function updatePlayerESP()
-    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not myPos then return end
-
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer and player.Character then
-            local cat = getCategoryFromText(player.Name .. " " .. (player.Team and player.Team.Name or ""))
-            local shouldShow = false
-            local color = Color3.fromRGB(80, 255, 120)
-
-            local root = player.Character:FindFirstChild("HumanoidRootPart")
-            local dist = root and (root.Position - myPos.Position).Magnitude or 0
-            local inRange = dist <= playerRange
-
-            if playerEspEnabled and inRange then
-                if playerCategory == "all" then
-                    shouldShow = true
-                    if cat == "police" then color = Color3.fromRGB(80, 120, 255)
-                    elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
-                    else color = Color3.fromRGB(80, 255, 120) end
-                elseif playerCategory == "police" and cat == "police" then
-                    shouldShow = true
-                    color = Color3.fromRGB(80, 120, 255)
-                elseif playerCategory == "guard" and cat == "guard" then
-                    shouldShow = true
-                    color = Color3.fromRGB(255, 60, 60)
-                elseif playerCategory == "npc" and cat == "npc" then
-                    shouldShow = true
-                    color = Color3.fromRGB(80, 255, 120)
-                end
-            end
-            setHighlight(player.Character, shouldShow, color)
-        end
-    end
-
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
-            if not Players:GetPlayerFromCharacter(obj) and not npcCache[obj] then
-                npcCache[obj] = getNpcCategory(obj)
-            end
-        end
-    end
-
-    for obj, cat in pairs(npcCache) do
-        if obj.Parent == nil then
-            npcCache[obj] = nil
-        else
-            local shouldShow = false
-            local color = Color3.fromRGB(80, 255, 120)
-            local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
-            local dist = root and (root.Position - myPos.Position).Magnitude or 9999
-            local inRange = dist <= playerRange
-
-            if playerEspEnabled and inRange then
-                if playerCategory == "all" then
-                    shouldShow = true
-                    if cat == "police" then color = Color3.fromRGB(80, 120, 255)
-                    elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
-                    else color = Color3.fromRGB(80, 255, 120) end
-                elseif playerCategory == "police" and cat == "police" then
-                    shouldShow = true
-                    color = Color3.fromRGB(80, 120, 255)
-                elseif playerCategory == "guard" and cat == "guard" then
-                    shouldShow = true
-                    color = Color3.fromRGB(255, 60, 60)
-                elseif playerCategory == "npc" and cat == "npc" then
-                    shouldShow = true
-                    color = Color3.fromRGB(80, 255, 120)
-                end
-            end
-            setHighlight(obj, shouldShow, color)
-        end
-    end
-end
-
-local function cleanItemName(rawName)
-    local name = tostring(rawName)
-    name = name:gsub("^.*/", "")
-    name = name:gsub("%.%.*$", "")
-    name = name:gsub("^%s+", ""):gsub("%s+$", "")
-    return name
-end
-
-local function isItemObject(obj)
-    if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
-    if obj:FindFirstChildOfClass("Humanoid") then return false end
-    if Players:GetPlayerFromCharacter(obj) then return false end
-    if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
-
-    if obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
-        return false
-    end
-
-    local n = cleanItemName(obj.Name):lower()
-
-    if n == "part" or n == "parts" or n:find("rimpart") or n:find("hitbox")
-        or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
-        or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
-        or n:find("building") or n:find("house") or n:find("character") or n:find("humanoid")
-        or n:find("truck") or n:find("loader") or n:find("vehicle") or n:find("car")
-        or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
-        or n:find("forklift") or n:find("container")
-        or n:find("tree") or n:find("fence") or n:find("bush") or n:find("grass")
-        or n:find("shelf") or n:find("stairs") or n:find("lamp") or n:find("booth")
-        or n:find("chopshop") or n:find("shop") or n:find("road") or n:find("shell")
-        or n:find("frame") or n:find("environment") or n:find("fountain")
-        or n:find("bench") or n:find("street") or n:find("sign") or n:find("pole")
-        or n:find("mailbox") or n:find("hydrant") or n:find("trash") or n:find("bin") then
-        return false
-    end
-
-    return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
-        or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
-        or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
-        or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
-        or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
-        or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
-        or n:find("gallery") or n:find("bank") or n:find("pallet") or n:find("tv")
-        or n:find("iphone") or n:find("phone") or n:find("handbag") or n:find("purse")
-        or n:find("jewelry") or n:find("jewerly") or n:find("cashbox") or n:find("goldbar")
-        or n:find("gold bar") or n:find("laptop") or n:find("computer") or n:find("watch")
-        or n:find("necklace") or n:find("bracelet") or n:find("painting") or n:find("art")
-        or n:find("tvstand") or n:find("speaker") or n:find("headphone")
-        or n:find("microwave") or n:find("oven") or n:find("fridge") or n:find("radio")
-        or n:find("camera") or n:find("console") or n:find("tablet") or n:find("ipad")
-        or n:find("samsung") or n:find("apple") or n:find("coin") or n:find("bar")
-        or n:find("crypto") or n:find("cold key") or n:find("black card") or n:find("card")
-        or n:find("silver") or n:find("scooter") or n:find("bicycle") or n:find("bike")
-        or n:find("drone") or n:find("vase") or n:find("starry") or n:find("malevich")
-        or n:find("egg") or n:find("dragon")
-end
-
-local function addItemTag(obj)
-    if itemTags[obj] then return end
-    if obj:FindFirstChild("ItemNameGui", true) then return end
-
-    local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
-    if not part then return end
-
-    local gui = Instance.new("BillboardGui")
-    gui.Name = "ItemNameGui"
-    gui.Size = UDim2.new(0, 150, 0, 24)
-    gui.StudsOffset = Vector3.new(0, 2, 0)
-    gui.AlwaysOnTop = true
-    gui.MaxDistance = itemRange
-    gui.Parent = part
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, 0, 1, 0)
-    label.BackgroundTransparency = 1
-    label.Text = cleanItemName(obj.Name)
-    label.TextColor3 = Color3.fromRGB(255, 255, 255)
-    label.TextStrokeTransparency = 0
-    label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-    label.Font = Enum.Font.GothamBold
-    label.TextSize = 12
-    label.Parent = gui
-
-    itemTags[obj] = gui
-end
-
-local function clearAllItemTags()
-    for obj, gui in pairs(itemTags) do
-        if gui then gui:Destroy() end
-    end
-    itemTags = {}
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if obj:IsA("BasePart") or obj:IsA("Model") then
-            local g = obj:FindFirstChild("ItemNameGui")
-            if g then g:Destroy() end
-        end
-    end
-end
-
-local function scanItemsOnce()
-    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not myPos then return end
-    local count = 0
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        if count >= MAX_ITEM_HIGHLIGHTS then break end
-        if isItemObject(obj) then
-            local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
-            if (pos - myPos.Position).Magnitude <= itemRange then
-                local existing = obj:FindFirstChild("ItemESP_Highlight")
-                if not existing then
-                    local h = Instance.new("Highlight")
-                    h.Name = "ItemESP_Highlight"
-                    h.Parent = obj
-                    h.FillColor = Color3.fromRGB(80, 255, 120)
-                    h.OutlineColor = Color3.fromRGB(255, 255, 255)
-                    h.FillTransparency = 0.6
-                    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                    createdHighlights[obj] = h
-                    count = count + 1
-                end
-                addItemTag(obj)
-            end
-        end
-    end
-end
-
-local function clearItemESP()
-    for inst, h in pairs(createdHighlights) do
-        if h and h.Name == "ItemESP_Highlight" then
-            h:Destroy()
-            createdHighlights[inst] = nil
-        end
-    end
-    clearAllItemTags()
-end
-
-local function updateItemESP()
-    if not itemEspEnabled then return end
-    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not myPos then return end
-    for obj, gui in pairs(itemTags) do
-        if obj.Parent == nil or gui.Parent == nil then
-            itemTags[obj] = nil
-        else
-            local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
-            local dist = (pos - myPos.Position).Magnitude
-            gui.Enabled = dist <= itemRange
-            local h = obj:FindFirstChild("ItemESP_Highlight")
-            if h then
-                h.Enabled = dist <= itemRange
-            end
-        end
-    end
-end
-
-local function createSection(titleText, headerColor)
-    local Section = Instance.new("Frame")
-    Section.Size = UDim2.new(1, -8, 0, 28)
-    Section.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-    Section.BorderSizePixel = 0
-    Section.Parent = Scroll
-
-    local Corner = Instance.new("UICorner")
-    Corner.CornerRadius = UDim.new(0, 6)
-    Corner.Parent = Section
-
-    local Stroke = Instance.new("UIStroke")
-    Stroke.Color = Color3.fromRGB(70, 70, 100)
-    Stroke.Thickness = 1
-    Stroke.Parent = Section
-
-    local HeaderBtn = Instance.new("TextButton")
-    HeaderBtn.Size = UDim2.new(1, 0, 0, 28)
-    HeaderBtn.BackgroundTransparency = 1
-    HeaderBtn.Text = titleText .. "  ▶"
-    HeaderBtn.TextColor3 = headerColor
-    HeaderBtn.Font = Enum.Font.GothamBold
-    HeaderBtn.TextSize = 12
-    HeaderBtn.TextXAlignment = Enum.TextXAlignment.Left
-    HeaderBtn.Parent = Section
-
-    local Content = Instance.new("Frame")
-    Content.Size = UDim2.new(1, 0, 0, 0)
-    Content.BackgroundTransparency = 1
-    Content.Parent = Section
-    Content.Position = UDim2.new(0, 0, 0, 28)
-
-    local ContentList = Instance.new("UIListLayout")
-    ContentList.Padding = UDim.new(0, 4)
-    ContentList.SortOrder = Enum.SortOrder.LayoutOrder
-    ContentList.Parent = Content
-
-    local isOpen = false
-
-    local function update()
-        local total = 0
-        for _, child in ipairs(Content:GetChildren()) do
-            if child:IsA("GuiObject") then
-                total = total + child.Size.Y.Offset + 4
-            end
-        end
-        if isOpen then
-            Section.Size = UDim2.new(1, -8, 0, 28 + total + 6)
-            Content.Size = UDim2.new(1, 0, 0, total)
-        else
-            Section.Size = UDim2.new(1, -8, 0, 28)
-            Content.Size = UDim2.new(1, 0, 0, 0)
-        end
-        Content.Visible = isOpen
-        HeaderBtn.Text = titleText .. (isOpen and "  ▼" or "  ▶")
-    end
-
-    HeaderBtn.MouseButton1Click:Connect(function()
-        isOpen = not isOpen
-        update()
-    end)
-
-    update()
-    return Content, update
-end
-
--- PLAYER ESP
-local playerContent, updatePlayerSection = createSection("PLAYER ESP", Color3.fromRGB(100, 200, 255))
-
-local playerToggleBtn = createButton("Player ESP : OFF", function(b, stroke)
-    playerEspEnabled = not playerEspEnabled
-    if playerEspEnabled then
-        b.Text = "Player ESP : ON"
-        b.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
-        stroke.Color = Color3.fromRGB(80, 200, 120)
-        b.TextColor3 = Color3.fromRGB(255, 255, 255)
-    else
-        b.Text = "Player ESP : OFF"
-        b.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-        stroke.Color = Color3.fromRGB(70, 70, 100)
-        b.TextColor3 = Color3.fromRGB(230, 230, 245)
-    end
-    updatePlayerESP()
-end, playerContent, Color3.fromRGB(35, 35, 50), 28)
-
-local playerButtons = {}
-local function refreshPlayerButtons()
-    for cat, data in pairs(playerButtons) do
-        if cat == playerCategory then
-            data.Btn.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
-            data.Stroke.Color = Color3.fromRGB(80, 200, 120)
-            data.Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        else
-            data.Btn.BackgroundColor3 = data.DefaultColor
-            data.Stroke.Color = Color3.fromRGB(70, 70, 100)
-            data.Btn.TextColor3 = Color3.fromRGB(230, 230, 245)
-        end
-    end
-end
-
-local function createPlayerCategoryButton(label, category, defaultColor)
-    local Btn = createButton(label, function(b, stroke)
-        playerCategory = category
-        refreshPlayerButtons()
-        updatePlayerESP()
-    end, playerContent, defaultColor, 26)
-    playerButtons[category] = { Btn = Btn, Stroke = Btn:FindFirstChildOfClass("UIStroke"), DefaultColor = defaultColor }
-    updatePlayerSection()
-    return Btn
-end
-
-createPlayerCategoryButton("All", "all", Color3.fromRGB(70, 50, 100))
-createPlayerCategoryButton("Police", "police", Color3.fromRGB(40, 70, 130))
-createPlayerCategoryButton("Guard", "guard", Color3.fromRGB(120, 100, 30))
-createPlayerCategoryButton("NPC", "npc", Color3.fromRGB(40, 110, 70))
-
-refreshPlayerButtons()
-
--- Player range slider
-local playerRangeLabel = Instance.new("TextLabel")
-playerRangeLabel.Size = UDim2.new(1, -8, 0, 16)
-playerRangeLabel.BackgroundTransparency = 1
-playerRangeLabel.Text = "Player Range: " .. playerRange
-playerRangeLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
-playerRangeLabel.Font = Enum.Font.Gotham
-playerRangeLabel.TextSize = 11
-playerRangeLabel.TextXAlignment = Enum.TextXAlignment.Left
-playerRangeLabel.Parent = playerContent
-
-local playerRangeSlider = Instance.new("TextButton")
-playerRangeSlider.Size = UDim2.new(1, -8, 0, 22)
-playerRangeSlider.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-playerRangeSlider.Text = ""
-playerRangeSlider.AutoButtonColor = false
-playerRangeSlider.Parent = playerContent
-
-local prCorner = Instance.new("UICorner")
-prCorner.CornerRadius = UDim.new(0, 6)
-prCorner.Parent = playerRangeSlider
-
-local prStroke = Instance.new("UIStroke")
-prStroke.Color = Color3.fromRGB(255, 255, 255)
-prStroke.Thickness = 1
-prStroke.Parent = playerRangeSlider
-
-local prFill = Instance.new("Frame")
-prFill.Size = UDim2.new(0, 0, 1, 0)
-prFill.BackgroundColor3 = Color3.fromRGB(80, 120, 255)
-prFill.BorderSizePixel = 0
-prFill.Parent = playerRangeSlider
-
-local prFillCorner = Instance.new("UICorner")
-prFillCorner.CornerRadius = UDim.new(0, 6)
-prFillCorner.Parent = prFill
-
-local function setPlayerRangeFromX(x, width)
-    local ratio = math.clamp(x / width, 0, 1)
-    playerRange = math.floor(minRange + (maxRange - minRange) * ratio)
-    playerRangeLabel.Text = "Player Range: " .. playerRange
-    prFill.Size = UDim2.new(ratio, 0, 1, 0)
-    updatePlayerESP()
-end
-
-playerRangeSlider.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        setPlayerRangeFromX(input.Position.X - playerRangeSlider.AbsolutePosition.X, playerRangeSlider.AbsoluteSize.X)
-    end
-end)
-playerRangeSlider.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
-            setPlayerRangeFromX(input.Position.X - playerRangeSlider.AbsolutePosition.X, playerRangeSlider.AbsoluteSize.X)
-        end
-    end
+-- Collapse GUI
+local guiOpen = true
+collapseBtn.MouseButton1Click:Connect(function()
+	guiOpen = not guiOpen
+	body.Visible = guiOpen
+	mainFrame.Size = guiOpen and UDim2.new(0, 440, 0, 560) or UDim2.new(0, 440, 0, 54)
+	collapseBtn.Text = guiOpen and "–" or "+"
 end)
 
-updatePlayerSection()
+-- ============================================================
+-- SCHUIFBALK
+-- ============================================================
+local function maakSlider(parent, labelText, minVal, maxVal, startVal, kleur, callback)
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, 0, 0, 58)
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
 
--- ITEM ESP
-local itemContent, updateItemSection = createSection("ITEM ESP", Color3.fromRGB(255, 180, 80))
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 18)
+	label.Position = UDim2.new(0, 0, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = labelText .. ": " .. startVal
+	label.TextColor3 = Color3.fromRGB(220, 220, 220)
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = holder
 
-local itemToggleBtn = createButton("Item ESP : OFF", function(b, stroke)
-    itemEspEnabled = not itemEspEnabled
-    if itemEspEnabled then
-        b.Text = "Item ESP : ON"
-        b.BackgroundColor3 = Color3.fromRGB(50, 120, 80)
-        stroke.Color = Color3.fromRGB(80, 200, 120)
-        b.TextColor3 = Color3.fromRGB(255, 255, 255)
-        scanItemsOnce()
-    else
-        b.Text = "Item ESP : OFF"
-        b.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-        stroke.Color = Color3.fromRGB(70, 70, 100)
-        b.TextColor3 = Color3.fromRGB(230, 230, 245)
-        clearItemESP()
-    end
-end, itemContent, Color3.fromRGB(35, 35, 50), 28)
+	local sliderBg = Instance.new("Frame")
+	sliderBg.Size = UDim2.new(1, 0, 0, 14)
+	sliderBg.Position = UDim2.new(0, 0, 0, 24)
+	sliderBg.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	sliderBg.BorderSizePixel = 0
+	sliderBg.Parent = holder
 
-local rangeLabel = Instance.new("TextLabel")
-rangeLabel.Size = UDim2.new(1, -8, 0, 16)
-rangeLabel.BackgroundTransparency = 1
-rangeLabel.Text = "Item Range: " .. itemRange
-rangeLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
-rangeLabel.Font = Enum.Font.Gotham
-rangeLabel.TextSize = 11
-rangeLabel.TextXAlignment = Enum.TextXAlignment.Left
-rangeLabel.Parent = itemContent
+	local bgCorner = Instance.new("UICorner")
+	bgCorner.CornerRadius = UDim.new(1, 0)
+	bgCorner.Parent = sliderBg
 
-local rangeSlider = Instance.new("TextButton")
-rangeSlider.Size = UDim2.new(1, -8, 0, 22)
-rangeSlider.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
-rangeSlider.Text = ""
-rangeSlider.AutoButtonColor = false
-rangeSlider.Parent = itemContent
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new((startVal - minVal) / (maxVal - minVal), 0, 1, 0)
+	fill.BackgroundColor3 = kleur
+	fill.BorderSizePixel = 0
+	fill.Parent = sliderBg
 
-local rangeCorner = Instance.new("UICorner")
-rangeCorner.CornerRadius = UDim.new(0, 6)
-rangeCorner.Parent = rangeSlider
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = fill
 
-local rangeStroke = Instance.new("UIStroke")
-rangeStroke.Color = Color3.fromRGB(255, 255, 255)
-rangeStroke.Thickness = 1
-rangeStroke.Parent = rangeSlider
+	local sliderDragging = false
 
-local rangeFill = Instance.new("Frame")
-rangeFill.Size = UDim2.new(0, 0, 1, 0)
-rangeFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
-rangeFill.BorderSizePixel = 0
-rangeFill.Parent = rangeSlider
+	local function update(mouseX)
+		local rel = math.clamp((mouseX - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+		local val = math.floor(minVal + (maxVal - minVal) * rel)
+		fill.Size = UDim2.new(rel, 0, 1, 0)
+		label.Text = labelText .. ": " .. val
+		callback(val)
+	end
 
-local rangeFillCorner = Instance.new("UICorner")
-rangeFillCorner.CornerRadius = UDim.new(0, 6)
-rangeFillCorner.Parent = rangeFill
+	sliderBg.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = true
+			update(input.Position.X)
+		end
+	end)
 
-local function setRangeFromX(x, width)
-    local ratio = math.clamp(x / width, 0, 1)
-    itemRange = math.floor(minRange + (maxRange - minRange) * ratio)
-    rangeLabel.Text = "Item Range: " .. itemRange
-    rangeFill.Size = UDim2.new(ratio, 0, 1, 0)
-    updateItemESP()
+	UserInputService.InputChanged:Connect(function(input)
+		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			update(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = false
+		end
+	end)
 end
 
-rangeSlider.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        setRangeFromX(input.Position.X - rangeSlider.AbsolutePosition.X, rangeSlider.AbsoluteSize.X)
-    end
-end)
-rangeSlider.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
-            setRangeFromX(input.Position.X - rangeSlider.AbsolutePosition.X, rangeSlider.AbsoluteSize.X)
-        end
-    end
-end)
+-- ============================================================
+-- UITKLAPBARE CATEGORIE (start DICHT)
+-- ============================================================
+local function maakCategorie(parent, naam)
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, 0, 0, 36)
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
 
-updateItemSection()
+	local header = Instance.new("TextButton")
+	header.Size = UDim2.new(1, 0, 0, 36)
+	header.BackgroundColor3 = panelColor
+	header.Text = "  ▶  " .. naam
+	header.TextColor3 = Color3.fromRGB(230, 230, 230)
+	header.Font = Enum.Font.GothamBold
+	header.TextSize = 13
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.Parent = holder
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = header
 
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
-        updatePlayerESP()
-    end)
-end)
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, 0, 0, 0)
+	content.Position = UDim2.new(0, 0, 0, 44)
+	content.BackgroundTransparency = 1
+	content.Visible = false
+	content.Parent = holder
 
-workspace.DescendantAdded:Connect(function(obj)
-    if not itemEspEnabled then return end
-    if not isItemObject(obj) then return end
-    task.wait(0.1)
-    local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not myPos then return end
-    local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
-    if (pos - myPos.Position).Magnitude <= itemRange then
-        if #createdHighlights >= MAX_ITEM_HIGHLIGHTS then return end
-        local h = Instance.new("Highlight")
-        h.Name = "ItemESP_Highlight"
-        h.Parent = obj
-        h.FillColor = Color3.fromRGB(80, 255, 120)
-        h.OutlineColor = Color3.fromRGB(255, 255, 255)
-        h.FillTransparency = 0.6
-        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-        createdHighlights[obj] = h
-        addItemTag(obj)
-    end
-end)
+	local items = {}
+	local total = 0
 
-task.spawn(function()
-    while ScreenGui.Parent do
-        updatePlayerESP()
-        updateItemESP()
-        task.wait(1.0)
-    end
-end)
+	local function herbereken()
+		total = 0
+		for _, item in ipairs(items) do
+			item.obj.Position = UDim2.new(0, 0, 0, total)
+			total = total + item.hoogte + 8
+		end
+		content.Size = UDim2.new(1, 0, 0, total)
+		if content.Visible then
+			holder.Size = UDim2.new(1, 0, 0, 44 + total)
+		else
+			holder.Size = UDim2.new(1, 0, 0, 36)
+		end
+	end
 
--- ==========================================
--- F1 = MUIS VRIJ / VAST
--- ==========================================
-local mouseFree = false
+	local function voegToe(obj, hoogte)
+		obj.Parent = content
+		table.insert(items, {obj = obj, hoogte = hoogte})
+		herbereken()
+	end
 
-local function forceMouse()
-    if mouseFree then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-        UserInputService.MouseIconEnabled = true
-    end
+	local open = false
+	header.MouseButton1Click:Connect(function()
+		open = not open
+		content.Visible = open
+		header.Text = (open and "  ▼  " or "  ▶  ") .. naam
+		holder.Size = UDim2.new(1, 0, 0, open and (44 + total) or 36)
+	end)
+
+	return voegToe
 end
 
-RunService:BindToRenderStep("SefMouseFree", Enum.RenderPriority.Camera.Value + 1, forceMouse)
+-- ============================================================
+-- ESP TAB
+-- ============================================================
+local itemAdd = maakCategorie(espScroll, "ITEM ESP")
+itemAdd((function()
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 36)
+	f.BackgroundTransparency = 1
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 36)
+	btn.BackgroundColor3 = panelColor
+	btn.Text = "Item ESP: OFF"
+	btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Parent = f
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = btn
+	local staat = false
+	btn.MouseButton1Click:Connect(function()
+		staat = not staat
+		itemESPEnabled = staat
+		btn.Text = "Item ESP: " .. (staat and "ON" or "OFF")
+		btn.TextColor3 = staat and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(200, 200, 200)
+	end)
+	return f
+end)(), 36)
+
+itemAdd((function()
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 58)
+	f.BackgroundTransparency = 1
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 18)
+	label.BackgroundTransparency = 1
+	label.Text = "Detection Range: 10"
+	label.TextColor3 = Color3.fromRGB(220, 220, 220)
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = f
+	local sliderBg = Instance.new("Frame")
+	sliderBg.Size = UDim2.new(1, 0, 0, 14)
+	sliderBg.Position = UDim2.new(0, 0, 0, 24)
+	sliderBg.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	sliderBg.BorderSizePixel = 0
+	sliderBg.Parent = f
+	local bgCorner = Instance.new("UICorner")
+	bgCorner.CornerRadius = UDim.new(1, 0)
+	bgCorner.Parent = sliderBg
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = itemKleur
+	fill.BorderSizePixel = 0
+	fill.Parent = sliderBg
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = fill
+	local sliderDragging = false
+	local function update(mouseX)
+		local rel = math.clamp((mouseX - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+		local val = math.floor(10 + 590 * rel)
+		fill.Size = UDim2.new(rel, 0, 1, 0)
+		label.Text = "Detection Range: " .. val
+		itemAfstand = val
+	end
+	sliderBg.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = true
+			update(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			update(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = false
+		end
+	end)
+	return f
+end)(), 58)
+
+local playerAdd = maakCategorie(espScroll, "PLAYER / NPC ESP")
+
+local function voegToggleToe(addFn, tekst, callback)
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 36)
+	f.BackgroundTransparency = 1
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 36)
+	btn.BackgroundColor3 = panelColor
+	btn.Text = tekst .. ": OFF"
+	btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.Parent = f
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 8)
+	c.Parent = btn
+	local staat = false
+	btn.MouseButton1Click:Connect(function()
+		staat = not staat
+		callback(staat)
+		btn.Text = tekst .. ": " .. (staat and "ON" or "OFF")
+		btn.TextColor3 = staat and Color3.fromRGB(0, 255, 100) or Color3.fromRGB(200, 200, 200)
+	end)
+	addFn(f, 36)
+end
+
+voegToggleToe(playerAdd, "Player ESP", function(v) playerESPEnabled = v end)
+voegToggleToe(playerAdd, "Guard ESP", function(v) guardESPEnabled = v end)
+voegToggleToe(playerAdd, "Police ESP", function(v) policeESPEnabled = v end)
+voegToggleToe(playerAdd, "NPC ESP", function(v) npcESPEnabled = v end)
+
+playerAdd((function()
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 58)
+	f.BackgroundTransparency = 1
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 18)
+	label.BackgroundTransparency = 1
+	label.Text = "Detection Range: 10"
+	label.TextColor3 = Color3.fromRGB(220, 220, 220)
+	label.Font = Enum.Font.Gotham
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = f
+	local sliderBg = Instance.new("Frame")
+	sliderBg.Size = UDim2.new(1, 0, 0, 14)
+	sliderBg.Position = UDim2.new(0, 0, 0, 24)
+	sliderBg.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	sliderBg.BorderSizePixel = 0
+	sliderBg.Parent = f
+	local bgCorner = Instance.new("UICorner")
+	bgCorner.CornerRadius = UDim.new(1, 0)
+	bgCorner.Parent = sliderBg
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = playerKleur
+	fill.BorderSizePixel = 0
+	fill.Parent = sliderBg
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = fill
+	local sliderDragging = false
+	local function update(mouseX)
+		local rel = math.clamp((mouseX - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+		local val = math.floor(10 + 990 * rel)
+		fill.Size = UDim2.new(rel, 0, 1, 0)
+		label.Text = "Detection Range: " .. val
+		playerAfstand = val
+	end
+	sliderBg.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = true
+			update(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			update(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = false
+		end
+	end)
+	return f
+end)(), 58)
+
+-- ============================================================
+-- COLORS TAB (één rij per categorie, werkt direct)
+-- ============================================================
+local vasteKleuren = {
+	{naam = "Red", kleur = Color3.fromRGB(255, 0, 0)},
+	{naam = "White", kleur = Color3.fromRGB(255, 255, 255)},
+	{naam = "Black", kleur = Color3.fromRGB(0, 0, 0)},
+	{naam = "Purple", kleur = Color3.fromRGB(160, 0, 255)},
+	{naam = "Green", kleur = Color3.fromRGB(0, 255, 100)},
+	{naam = "Blue", kleur = Color3.fromRGB(0, 150, 255)},
+	{naam = "Yellow", kleur = Color3.fromRGB(255, 255, 0)},
+}
+
+local kleurTargets = {
+	{naam = "Item ESP", setter = function(c) itemKleur = c end},
+	{naam = "Player ESP", setter = function(c) playerKleur = c end},
+	{naam = "Guard ESP", setter = function(c) guardKleur = c end},
+	{naam = "Police ESP", setter = function(c) policeKleur = c end},
+	{naam = "NPC ESP", setter = function(c) npcKleur = c end},
+	{naam = "GUI Theme", setter = function(c)
+		guiAccent = c
+		titleBar.BackgroundColor3 = c
+		stroke.Color = c
+		collapseBtn.BackgroundColor3 = c
+		for naam, btn in pairs(tabs) do
+			if btn.BackgroundColor3 ~= panelColor then
+				btn.BackgroundColor3 = c
+			end
+		end
+	end},
+}
+
+for _, target in ipairs(kleurTargets) do
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, 0, 0, 80)
+	holder.BackgroundTransparency = 1
+	holder.Parent = colorsScroll
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 20)
+	label.Position = UDim2.new(0, 0, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = target.naam
+	label.TextColor3 = Color3.fromRGB(220, 220, 220)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = holder
+
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, 0, 0, 34)
+	btnRow.Position = UDim2.new(0, 0, 0, 26)
+	btnRow.BackgroundTransparency = 1
+	btnRow.Parent = holder
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.Padding = UDim.new(0, 6)
+	rowLayout.Parent = btnRow
+
+	for _, vk in ipairs(vasteKleuren) do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(0, 50, 0, 30)
+		btn.BackgroundColor3 = vk.kleur
+		btn.Text = ""
+		btn.Parent = btnRow
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 6)
+		c.Parent = btn
+		btn.MouseButton1Click:Connect(function()
+			target.setter(vk.kleur)
+			-- update alle highlights direct
+			for obj, _ in pairs(itemHighlights) do maakHighlight(obj, itemKleur) end
+			for obj, _ in pairs(playerHighlights) do
+				local naamLower = obj.Name:lower()
+				local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil
+				local isGuard = naamLower:find("guard") ~= nil
+				local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
+				local isNPC = not isSpeler and not isGuard and not isPolice
+				if isSpeler then maakHighlight(obj, playerKleur)
+				elseif isGuard then maakHighlight(obj, guardKleur)
+				elseif isPolice then maakHighlight(obj, policeKleur)
+				elseif isNPC then maakHighlight(obj, npcKleur)
+				end
+			end
+		end)
+	end
+end
+
+-- ============================================================
+-- SETTINGS TAB
+-- ============================================================
+local info = Instance.new("TextLabel")
+info.Size = UDim2.new(1, 0, 0, 90)
+info.BackgroundTransparency = 1
+info.Text = "Press [F] to toggle mouse lock.\nDrag the title bar to move the GUI.\nUse the – / + button to collapse the GUI.\nOpen categories in ESP to toggle them."
+info.TextColor3 = Color3.fromRGB(180, 180, 180)
+info.Font = Enum.Font.Gotham
+info.TextSize = 13
+info.TextWrapped = true
+info.TextXAlignment = Enum.TextXAlignment.Left
+info.Parent = settingsScroll
+
+-- ============================================================
+-- MUISBEVRIJDING MET F-TOETS
+-- ============================================================
+local muisVrij = false
+
+local function toggleMuisVrij()
+	muisVrij = not muisVrij
+	UserInputService.MouseIconEnabled = true
+	if muisVrij then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		muisStatus.Text = "MOUSE: FREE"
+		muisStatus.TextColor3 = Color3.fromRGB(0, 255, 100)
+	else
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		muisStatus.Text = "MOUSE: LOCKED"
+		muisStatus.TextColor3 = Color3.fromRGB(255, 200, 0)
+	end
+end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if input.KeyCode == Enum.KeyCode.F1 then
-        mouseFree = not mouseFree
-        if mouseFree then
-            UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-            UserInputService.MouseIconEnabled = true
-        else
-            UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-        end
-    end
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.F then
+		toggleMuisVrij()
+	end
 end)
 
-print("Sefscript GUI loaded")
+-- ============================================================
+-- ESP LOGICA
+-- ============================================================
+local itemHighlights = {}
+local playerHighlights = {}
+
+local function maakHighlight(parent, kleur)
+	if parent:FindFirstChild("ESP_Highlight") then
+		parent.ESP_Highlight.FillColor = kleur
+		parent.ESP_Highlight.OutlineColor = kleur
+		return
+	end
+	local h = Instance.new("Highlight")
+	h.Name = "ESP_Highlight"
+	h.FillColor = kleur
+	h.FillTransparency = 0.6
+	h.OutlineColor = kleur
+	h.OutlineTransparency = 0.2
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.Parent = parent
+end
+
+local function verwijderHighlight(parent)
+	local h = parent:FindFirstChild("ESP_Highlight")
+	if h then h:Destroy() end
+end
+
+local function scanItems()
+	if not itemESPEnabled then
+		for obj, _ in pairs(itemHighlights) do
+			verwijderHighlight(obj)
+		end
+		itemHighlights = {}
+		return
+	end
+
+	local character = LocalPlayer.Character
+	if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+	local pos = character.HumanoidRootPart.Position
+
+	for _, obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			local naamLower = obj.Name:lower()
+			if itemLookup[naamLower] then
+				local afstand = (obj.Position - pos).Magnitude
+				if afstand <= itemAfstand then
+					if not itemHighlights[obj] then
+						maakHighlight(obj, itemKleur)
+						itemHighlights[obj] = true
+					else
+						maakHighlight(obj, itemKleur)
+					end
+				else
+					if itemHighlights[obj] then
+						verwijderHighlight(obj)
+						itemHighlights[obj] = nil
+					end
+				end
+			end
+		end
+	end
+end
+
+local function scanPlayers()
+	if not playerESPEnabled and not guardESPEnabled and not policeESPEnabled and not npcESPEnabled then
+		for obj, _ in pairs(playerHighlights) do
+			verwijderHighlight(obj)
+		end
+		playerHighlights = {}
+		return
+	end
+
+	local character = LocalPlayer.Character
+	if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+	local pos = character.HumanoidRootPart.Position
+
+	for _, obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("Model") and obj:FindFirstChild("Humanoid") then
+			local root = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Torso") or obj:FindFirstChild("UpperTorso")
+			if root then
+				local afstand = (root.Position - pos).Magnitude
+				if afstand <= playerAfstand then
+					local naamLower = obj.Name:lower()
+					local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil
+					local isGuard = naamLower:find("guard") ~= nil
+					local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
+					local isNPC = not isSpeler and not isGuard and not isPolice
+
+					local actief = false
+					local kleur = playerKleur
+					if isSpeler and playerESPEnabled then actief = true; kleur = playerKleur
+					elseif isGuard and guardESPEnabled then actief = true; kleur = guardKleur
+					elseif isPolice and policeESPEnabled then actief = true; kleur = policeKleur
+					elseif isNPC and npcESPEnabled then actief = true; kleur = npcKleur
+					end
+
+					if actief then
+						if not playerHighlights[obj] then
+							maakHighlight(obj, kleur)
+							playerHighlights[obj] = true
+						else
+							maakHighlight(obj, kleur)
+						end
+					else
+						if playerHighlights[obj] then
+							verwijderHighlight(obj)
+							playerHighlights[obj] = nil
+						end
+					end
+				else
+					if playerHighlights[obj] then
+						verwijderHighlight(obj)
+						playerHighlights[obj] = nil
+					end
+				end
+			end
+		end
+	end
+end
+
+RunService.Heartbeat:Connect(function()
+	scanItems()
+	scanPlayers()
+end)
+
+tabs["ESP"].MouseButton1Click:Fire()
+print("sefscript geladen! Druk op F om de muis vrij te maken.")
