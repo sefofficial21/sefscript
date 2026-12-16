@@ -1,10 +1,9 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator ESP (v7 - lag-free)
+-- SEFSCRIPT - Criminal Simulator ESP (v8 - lag-free + working F mouse)
 -- ============================================================
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
@@ -78,7 +77,7 @@ local bgColor = Color3.fromRGB(14, 14, 20)
 local panelColor = Color3.fromRGB(22, 22, 30)
 
 -- ============================================================
--- LAADSCHERM (kort, geen zware animatie)
+-- LAADSCHERM (kort)
 -- ============================================================
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "LaadScherm"
@@ -273,76 +272,6 @@ collapseBtn.MouseButton1Click:Connect(function()
     mainFrame.Size = guiOpen and UDim2.new(0, 440, 0, 560) or UDim2.new(0, 440, 0, 54)
     collapseBtn.Text = guiOpen and "–" or "+"
 end)
-
--- ============================================================
--- SCHUIFBALK
--- ============================================================
-local function maakSlider(parent, labelText, minVal, maxVal, startVal, kleur, callback)
-    local holder = Instance.new("Frame")
-    holder.Size = UDim2.new(1, 0, 0, 58)
-    holder.BackgroundTransparency = 1
-    holder.Parent = parent
-
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, 0, 0, 18)
-    label.BackgroundTransparency = 1
-    label.Text = labelText .. ": " .. startVal
-    label.TextColor3 = Color3.fromRGB(220, 220, 220)
-    label.Font = Enum.Font.Gotham
-    label.TextSize = 13
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = holder
-
-    local sliderBg = Instance.new("Frame")
-    sliderBg.Size = UDim2.new(1, 0, 0, 14)
-    sliderBg.Position = UDim2.new(0, 0, 0, 24)
-    sliderBg.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
-    sliderBg.BorderSizePixel = 0
-    sliderBg.Parent = holder
-
-    local bgCorner = Instance.new("UICorner")
-    bgCorner.CornerRadius = UDim.new(1, 0)
-    bgCorner.Parent = sliderBg
-
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new((startVal - minVal) / (maxVal - minVal), 0, 1, 0)
-    fill.BackgroundColor3 = kleur
-    fill.BorderSizePixel = 0
-    fill.Parent = sliderBg
-
-    local fillCorner = Instance.new("UICorner")
-    fillCorner.CornerRadius = UDim.new(1, 0)
-    fillCorner.Parent = fill
-
-    local sliderDragging = false
-
-    local function update(mouseX)
-        local rel = math.clamp((mouseX - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
-        local val = math.floor(minVal + (maxVal - minVal) * rel)
-        fill.Size = UDim2.new(rel, 0, 1, 0)
-        label.Text = labelText .. ": " .. val
-        callback(val)
-    end
-
-    sliderBg.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliderDragging = true
-            update(input.Position.X)
-        end
-    end)
-
-    UserInputService.InputChanged:Connect(function(input)
-        if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            update(input.Position.X)
-        end
-    end)
-
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliderDragging = false
-        end
-    end)
-end
 
 -- ============================================================
 -- CATEGORIE (start dicht)
@@ -579,7 +508,7 @@ playerAdd((function()
 end)(), 58)
 
 -- ============================================================
--- COLORS TAB (één rij per categorie, werkt direct)
+-- COLORS TAB
 -- ============================================================
 local vasteKleuren = {
     {naam = "Red", kleur = Color3.fromRGB(255, 0, 0)},
@@ -664,19 +593,16 @@ info.TextXAlignment = Enum.TextXAlignment.Left
 info.Parent = settingsScroll
 
 -- ============================================================
--- MUISBEVRIJDING MET F-TOETS
+-- MUISBEVRIJDING (F-toets, forceert Default elke frame)
 -- ============================================================
 local muisVrij = false
 
 local function toggleMuisVrij()
     muisVrij = not muisVrij
-    UserInputService.MouseIconEnabled = true
     if muisVrij then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         muisStatus.Text = "MOUSE: FREE"
         muisStatus.TextColor3 = Color3.fromRGB(0, 255, 100)
     else
-        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
         muisStatus.Text = "MOUSE: LOCKED"
         muisStatus.TextColor3 = Color3.fromRGB(255, 200, 0)
     end
@@ -689,8 +615,15 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     end
 end)
 
+RunService.RenderStepped:Connect(function()
+    if muisVrij then
+        UserInputService.MouseIconEnabled = true
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+    end
+end)
+
 -- ============================================================
--- ESP LOGICA (lag-free: alleen elke 0.5 sec scannen)
+-- ESP LOGICA (lag-free: 1x per seconde)
 -- ============================================================
 local itemHighlights = {}
 local playerHighlights = {}
@@ -805,11 +738,11 @@ local function scanPlayers()
     end
 end
 
--- Alleen elke 0.5 seconde scannen (in plaats van 60x per seconde)
+-- Scannen gebeurt maar 1x per seconde, en alleen als er een toggle aan staat
 task.spawn(function()
-    while task.wait(0.5) do
-        scanItems()
-        scanPlayers()
+    while task.wait(1) do
+        if itemESPEnabled then scanItems() end
+        if playerESPEnabled or guardESPEnabled or policeESPEnabled or npcESPEnabled then scanPlayers() end
     end
 end)
 
