@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, echte items + namen)
+-- Sefscript GUI (F1 = muis vrij, NPCs + echte items)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -237,6 +237,7 @@ local itemRange = 500
 local maxItemRange = 1000
 local createdHighlights = {}
 local itemTags = {}
+local npcHighlights = {}
 
 local function createButton(text, callback, parent, defaultColor, height)
     local Btn = Instance.new("TextButton")
@@ -264,13 +265,8 @@ local function createButton(text, callback, parent, defaultColor, height)
     return Btn
 end
 
-local function getCategory(player)
-    local char = player.Character
-    if not char then return "npc" end
-    local name = (player.Name .. " " .. char.Name):lower()
-    local teamName = player.Team and player.Team.Name:lower() or ""
-    local all = name .. " " .. teamName
-
+local function getCategory(nameStr)
+    local all = nameStr:lower()
     if all:find("police") or all:find("cop") or all:find("sheriff") or all:find("officer") then
         return "police"
     elseif all:find("guard") or all:find("security") then
@@ -299,10 +295,12 @@ local function setHighlight(instance, enabled, color)
     end
 end
 
+-- Herkent echte spelers én NPC-modellen met een Humanoid
 local function updatePlayerESP()
+    -- 1. Echte spelers
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
-            local cat = getCategory(player)
+            local cat = getCategory(player.Name .. " " .. (player.Team and player.Team.Name or ""))
             local shouldShow = false
             local color = Color3.fromRGB(255, 80, 80)
 
@@ -320,13 +318,39 @@ local function updatePlayerESP()
                     color = Color3.fromRGB(80, 255, 120)
                 end
             end
-
             setHighlight(player.Character, shouldShow, color)
+        end
+    end
+
+    -- 2. NPC-modellen in workspace met een Humanoid
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
+            if not Players:GetPlayerFromCharacter(obj) then
+                local cat = getCategory(obj.Name)
+                local shouldShow = false
+                local color = Color3.fromRGB(80, 255, 120)
+
+                if playerEspEnabled then
+                    if playerCategory == "all" then
+                        shouldShow = true
+                    elseif playerCategory == "police" and cat == "police" then
+                        shouldShow = true
+                        color = Color3.fromRGB(80, 120, 255)
+                    elseif playerCategory == "guard" and cat == "guard" then
+                        shouldShow = true
+                        color = Color3.fromRGB(255, 200, 0)
+                    elseif playerCategory == "npc" and cat == "npc" then
+                        shouldShow = true
+                        color = Color3.fromRGB(80, 255, 120)
+                    end
+                end
+                setHighlight(obj, shouldShow, color)
+            end
         end
     end
 end
 
--- Betere filter: sluit spawn-plekken en mappen uit, pakt echte items
+-- Item filter (ruim genomen, maar sluit spawners/mappen uit)
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -334,15 +358,12 @@ local function isItemObject(obj)
     if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
 
     local n = obj.Name:lower()
-
-    -- Spawn-plekken / gebieden uitsluiten
     if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("character") or n:find("humanoid") then
         return false
     end
 
-    -- Alleen echte itemachtige objecten toestaan
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
