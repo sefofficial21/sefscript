@@ -1,5 +1,5 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator ESP (v11 - high-end loading + exact names + working colors)
+-- SEFSCRIPT - Criminal Simulator ESP (v12 - fixed player esp, labels, colors)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -10,9 +10,6 @@ local LocalPlayer = Players.LocalPlayer
 
 local TITEL = "sefscript"
 
--- ============================================================
--- ITEM NAMEN (exact uit jouw lijst)
--- ============================================================
 local ITEM_NAMEN = {
     "50 Gift Card", "$100 Gift Card", "$200 Gift Card", "$500 Gift Card",
     "Among the Sierra Nevada", "Antique Coffee Grinder", "Antique Vase",
@@ -48,16 +45,14 @@ local ITEM_NAMEN = {
     "Watch Collection", "Water Lilies by Monet", "Wireless Earbuds"
 }
 
--- Genormaliseerde lookup: lowercase, zonder spaties en zonder leestekens
 local function normalize(s)
     return s:lower():gsub("%s+", ""):gsub("[%p]", "")
 end
 
 local itemSet = {}
 for _, naam in ipairs(ITEM_NAMEN) do
-    itemSet[normalize(naam)] = true
-    -- ook exacte naam zonder normalisatie toevoegen
     itemSet[naam] = true
+    itemSet[normalize(naam)] = true
 end
 
 local itemESPEnabled = false
@@ -581,7 +576,7 @@ playerAdd((function()
 end)(), 58)
 
 -- ============================================================
--- COLORS TAB (directe updates op bestaande highlights/labels)
+-- COLORS TAB (directe updates)
 -- ============================================================
 local vasteKleuren = {
     {naam = "Red", kleur = Color3.fromRGB(255, 0, 0)},
@@ -621,7 +616,8 @@ local kleurTargets = {
     {naam = "NPC ESP", setter = function(c)
         npcKleur = c
         for obj, _ in pairs(playerHighlights) do
-            if not Players:GetPlayerFromCharacter(obj) and not obj.Name:lower():find("guard") and not obj.Name:lower():find("police") and not obj.Name:lower():find("politie") and not obj.Name:lower():find("cop") then
+            local n = obj.Name:lower()
+            if not Players:GetPlayerFromCharacter(obj) and not n:find("guard") and not n:find("police") and not n:find("politie") and not n:find("cop") then
                 maakHighlight(obj, npcKleur)
             end
         end
@@ -723,7 +719,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ============================================================
--- ESP LOGICA
+-- ESP LOGICA (vast + één label per object)
 -- ============================================================
 local itemHighlights = {}
 local playerHighlights = {}
@@ -754,8 +750,11 @@ end
 local function maakLabel(parent, tekst, kleur)
     local existing = parent:FindFirstChild("ESP_Label")
     if existing then
-        existing.TextLabel.Text = tekst
-        existing.TextLabel.TextColor3 = kleur
+        local tl = existing:FindFirstChild("TextLabel")
+        if tl then
+            tl.Text = tekst
+            tl.TextColor3 = kleur
+        end
         return
     end
     local billboard = Instance.new("BillboardGui")
@@ -766,6 +765,7 @@ local function maakLabel(parent, tekst, kleur)
     billboard.Parent = parent
 
     local textLabel = Instance.new("TextLabel")
+    textLabel.Name = "TextLabel"
     textLabel.Size = UDim2.new(1, 0, 1, 0)
     textLabel.BackgroundTransparency = 1
     textLabel.Text = tekst
@@ -877,7 +877,6 @@ local function scanPlayers()
     end
 end
 
--- Scannen maar 1x per 1.5 seconde, en alleen als een toggle aan staat
 task.spawn(function()
     while task.wait(1.5) do
         if itemESPEnabled then scanItems() end
