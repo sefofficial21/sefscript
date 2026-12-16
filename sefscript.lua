@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, Item ESP werkt automatisch)
+-- Sefscript GUI (F1 = muis vrij, echte items + namen)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -326,19 +326,29 @@ local function updatePlayerESP()
     end
 end
 
--- Slimme item-detectie: alles wat geen speler, gebouw of map-deel is
+-- Betere filter: sluit spawn-plekken en mappen uit, pakt echte items
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
     if Players:GetPlayerFromCharacter(obj) then return false end
     if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
+
     local n = obj.Name:lower()
-    if n:find("character") or n:find("humanoid") then return false end
-    -- Filter op items/loot/safes/tassen/geld/wapens/objecten
+
+    -- Spawn-plekken / gebieden uitsluiten
+    if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
+        or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
+        or n:find("building") or n:find("character") or n:find("humanoid") then
+        return false
+    end
+
+    -- Alleen echte itemachtige objecten toestaan
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
+        or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
+        or n:find("package") or n:find("parcel") or n:find("delivery") or n:find("truck")
 end
 
 local function addItemTag(obj)
