@@ -1,5 +1,5 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator ESP (v9 - floating names + lag-free)
+-- SEFSCRIPT - Criminal Simulator ESP (v10 - exact list + floating + lag-free)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -10,46 +10,37 @@ local LocalPlayer = Players.LocalPlayer
 local TITEL = "sefscript"
 
 local ITEM_NAMEN = {
-    "$50 Gift Card", "$100 Gift Card", "$200 Gift Card", "$500 Gift Card",
-    "Among the Sierra Nevada", "Ancient Gold Mask", "Antique Coffee Grinder",
-    "Antique Copper Boiler", "Antique Radio", "Antique Rifle", "Antique Vase",
-    "Armored Truck Key", "Backup Hard Drives", "Bag of Cash", "Banjo",
-    "Bank Money Bag", "Bearer Bonds", "Beef Jerky", "Bicycle", "Big Screen TV",
-    "Binoculars", "Black Square by Malevich", "Bolo Tie", "Boombox",
-    "Box of Candy Bars", "Box of Fine Chocolates", "Brick of Cash",
-    "Briefcase of Cash", "Bronze Bucking Bronco", "Camera", "Car Engine",
-    "Car Tire", "Carton of Gum", "Case of Energy Drinks", "Case of Soda",
-    "Case of Watches", "Cash Box", "Cast Iron Skillet", "Chainsaw", "Cold Key",
-    "Composition", "Copper Wire Spool", "Corporate Seal", "Cowboy Hat",
+    "50 Gift Card", "$100 Gift Card", "$200 Gift Card", "$500 Gift Card",
+    "Among the Sierra Nevada", "Antique Coffee Grinder", "Antique Vase",
+    "Armored Truck Key", "Backup Hard Drives", "Bag of Cash", "Bearer Bonds",
+    "Bicycle", "Big Screen TV", "Binoculars", "Black Square by Malevich",
+    "Boombox", "Box of Candy Bars", "Box of Fine Chocolates", "Brick of Cash",
+    "Briefcase of Cash", "Camera", "Car Engine", "Car Tire", "Carton of Gum",
+    "Case of Energy Drinks", "Case of Soda", "Case of Watches", "Cash Box",
+    "Cast Iron Skillet", "Chainsaw", "Composition", "Copper Wire Spool",
     "Crate of Electronics", "Crate of Gold Bullion", "Crate of Hot Sauce",
     "Credit Card", "Crypto Hardware Wallet", "Crypto Miner", "Crystal Award",
-    "Crystal Decanter", "Desert Map", "Designer Handbag", "Designer Jacket",
-    "Designer Shirt", "Designer Suitcase", "Designer Sunglasses",
-    "Desktop Computer", "Diamond Grillz", "Diamond Necklace", "Diamond Ring",
-    "Diamond Tiara", "Dirt Bike", "Drone", "Emerald Necklace",
-    "Engraved Gold Revolver", "Espresso Machine", "Evidence Bag: Diamonds",
+    "Crystal Decanter", "Desert Map (Police Station)", "Designer Handbag",
+    "Designer Jacket", "Designer Shirt", "Designer Suitcase",
+    "Designer Sunglasses", "Desktop Computer", "Diamond Grillz",
+    "Diamond Necklace", "Diamond Ring", "Diamond Tiara", "Drone",
+    "Emerald Necklace", "Espresso Machine", "Evidence Bag: Diamonds (Police Station)",
     "Flat Screen TV", "Game Console", "Gaming PC", "Gold Bars", "Gold Chain",
-    "Gold Coins", "Gold Fountain Pen", "Gold Nugget", "Gold Pan",
-    "Gold Pocket Watch", "Gold Service Bell", "Gold Watch", "Gold-Plated Phone",
-    "Golden Fitz Statue", "Guitar", "Hair Dryer", "Harmonica", "Headphones",
-    "Horse Thieves", "Jade Dragon", "Jar of Coins", "Jeweled Imperial Egg",
-    "Jeweled Skull", "Jewelry Box", "Land Deed", "Laptop", "Lasso",
-    "Leather Saddle", "Longhorn Skull", "Lottery Tickets", "Ltd Sneakers (Black)",
-    "Ltd Sneakers (Blue)", "Ltd Sneakers (Green)", "Ltd Sneakers (Purple)",
-    "Ltd Sneakers (Red)", "Ltd Sneakers (White)", "Luxury Watch", "Mail",
-    "Master Key Card", "Merger Files", "Meteorite Fragment", "Microwave",
-    "Moped", "Motor Oil", "Oil Lantern", "Old TV", "Package", "Painting",
-    "Perfume", "Persian Rug", "Phone", "Pizza Box", "Platinum Record",
-    "Police Radio", "Pouch of Gold Dust", "Power Drill", "Pueblo Pottery",
-    "Riot Shield", "Rusty's Journal", "Seized Cash", "Sheriff Badge",
-    "Silk Scarf", "Silver Belt Buckle", "Silver Candlesticks",
-    "Silver Hand Mirror", "Silver Ingot", "Silver Spurs", "Silverware Set",
-    "Skateboard", "Smart Speaker", "Smartwatch", "Snake Skin Boots", "Sneakers",
-    "Stack of Cash", "Stack of Gold Ingots", "Stand Mixer", "Stock Certificates",
-    "Straight Razor", "Street Art Canvas", "Sweet Tea", "Tablet",
-    "The Blue Monarch", "The Midtown Diamond", "The Starry Night", "Tip Jar",
-    "Toolbox", "Turquoise Necklace", "Turquoise Ring", "TV", "Typewriter",
-    "Vintage Boots", "Vinyl Records", "Wagon Wheel", "Wallet",
+    "Gold Coins", "Gold Fountain Pen", "Gold Pocket Watch", "Gold Service Bell",
+    "Gold Watch", "Gold-Plated Phone", "Golden Fitz Statue", "Hair Dryer",
+    "Headphones", "Jade Dragon", "Jar of Coins", "Jeweled Imperial Egg",
+    "Jeweled Skull", "Jewelry Box", "Land Deed", "Laptop", "Lottery Tickets",
+    "Ltd Sneakers (Black)", "Ltd Sneakers (Blue)", "Ltd Sneakers (Green)",
+    "Ltd Sneakers (Purple)", "Ltd Sneakers (Red)", "Ltd Sneakers (White)",
+    "Luxury Watch", "Mail", "Master Key Card", "Microwave", "Moped",
+    "Motor Oil", "Package", "Painting", "Perfume", "Persian Rug", "Phone",
+    "Pizza Box", "Platinum Record", "Police Radio (Police Station)",
+    "Power Drill", "Riot Shield (Police Station)", "Seized Cash (Police Station)",
+    "Silk Scarf", "Silver Candlesticks", "Silver Hand Mirror", "Silver Ingot",
+    "Silverware Set", "Skateboard", "Smart Speaker", "Smartwatch", "Sneakers",
+    "Stack of Cash", "Stack of Gold Ingots", "Stand Mixer", "Straight Razor",
+    "Street Art Canvas", "Sweet Tea", "Tablet", "The Starry Night", "Tip Jar",
+    "Toolbox", "TV", "Typewriter", "Vinyl Records", "Wallet",
     "Watch Collection", "Water Lilies by Monet", "Wireless Earbuds"
 }
 
@@ -624,7 +615,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ============================================================
--- ESP LOGICA (floating names + highlights, zeer licht)
+-- ESP LOGICA (exacte namen + floating labels, zeer licht)
 -- ============================================================
 local itemHighlights = {}
 local playerHighlights = {}
@@ -777,9 +768,9 @@ local function scanPlayers()
     end
 end
 
--- Scannen maar 1x per 2 seconden, en alleen als een toggle aan staat
+-- Scannen maar 1x per 1.5 seconde, en alleen als een toggle aan staat
 task.spawn(function()
-    while task.wait(2) do
+    while task.wait(1.5) do
         if itemESPEnabled then scanItems() end
         if playerESPEnabled or guardESPEnabled or policeESPEnabled or npcESPEnabled then scanPlayers() end
     end
