@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, minder lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,9 +233,12 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 50
+
+-- Prestatie-instellingen
+local MAX_ITEM_HIGHLIGHTS = 40
 local createdHighlights = {}
 local itemTags = {}
+local itemList = {} -- cache van items
 
 local function createButton(text, callback, parent, defaultColor, height)
     local Btn = Instance.new("TextButton")
@@ -401,19 +404,15 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alle Criminal Simulator items
+-- Algemene itemdetectie: alles wat een los Model/Part is en geen gebouw/NPC/voertuig is
 local function isItemObject(obj)
-    if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
+    if not (obj:IsA("Model") or obj:IsA("BasePart")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
     if Players:GetPlayerFromCharacter(obj) then return false end
-    if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
-
-    if obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
-        return false
-    end
 
     local n = cleanItemName(obj.Name):lower()
 
+    -- Sluit gebouwen, mappen, zones, voertuigen, hekken, bomen en onderdelen uit
     if n == "part" or n == "parts" or n:find("rimpart") or n:find("hitbox")
         or n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
@@ -426,25 +425,13 @@ local function isItemObject(obj)
         return false
     end
 
-    return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
-        or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
-        or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
-        or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
-        or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
-        or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
-        or n:find("gallery") or n:find("bank") or n:find("pallet") or n:find("tv")
-        or n:find("iphone") or n:find("phone") or n:find("handbag") or n:find("purse")
-        or n:find("jewelry") or n:find("jewerly") or n:find("cashbox") or n:find("goldbar")
-        or n:find("gold bar") or n:find("laptop") or n:find("computer") or n:find("watch")
-        or n:find("necklace") or n:find("bracelet") or n:find("painting") or n:find("art")
-        or n:find("tvstand") or n:find("speaker") or n:find("headphone")
-        or n:find("microwave") or n:find("oven") or n:find("fridge") or n:find("radio")
-        or n:find("camera") or n:find("console") or n:find("tablet") or n:find("ipad")
-        or n:find("samsung") or n:find("apple") or n:find("coin") or n:find("bar")
-        or n:find("crypto") or n:find("cold key") or n:find("black card") or n:find("card")
-        or n:find("starry") or n:find("malevich") or n:find("egg") or n:find("dragon")
-        or n:find("silver") or n:find("scooter") or n:find("bicycle") or n:find("bike")
-        or n:find("labs") or n:find("heist") or n:find("midtown") or n:find("sand")
+    -- Als het onderdeel van een groter Model is, niet highlighten (behalve als het Model zelf een item is)
+    if obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
+        return false
+    end
+
+    -- Alles wat overblijft en een Model/Part is met een naam, wordt als item gezien
+    return true
 end
 
 local function addItemTag(obj)
@@ -492,12 +479,15 @@ end
 local function scanItemsOnce()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
+    itemList = {}
     local count = 0
     for _, obj in ipairs(workspace:GetDescendants()) do
         if count >= MAX_ITEM_HIGHLIGHTS then break end
         if isItemObject(obj) then
             local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
             if (pos - myPos.Position).Magnitude <= itemRange then
+                table.insert(itemList, obj)
+                count = count + 1
                 local existing = obj:FindFirstChild("ItemESP_Highlight")
                 if not existing then
                     local h = Instance.new("Highlight")
@@ -508,7 +498,6 @@ local function scanItemsOnce()
                     h.FillTransparency = 0.6
                     h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
                     createdHighlights[obj] = h
-                    count = count + 1
                 end
                 addItemTag(obj)
             end
@@ -524,6 +513,7 @@ local function clearItemESP()
         end
     end
     clearAllItemTags()
+    itemList = {}
 end
 
 local function updateItemESP()
