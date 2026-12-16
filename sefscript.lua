@@ -657,30 +657,28 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- F1 = MUIS VRIJ / VAST (forceert vrij blijven)
+-- F1 = MUIS VRIJ / VAST (overschrijft camera)
 -- ==========================================
 local mouseFree = false
 
-local function setMouseFree(state)
-    mouseFree = state
+local function forceMouse()
     if mouseFree then
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         UserInputService.MouseIconEnabled = true
-    else
-        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
     end
 end
 
+RunService:BindToRenderStep("SefMouseFree", Enum.RenderPriority.Camera.Value + 1, forceMouse)
+
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if input.KeyCode == Enum.KeyCode.F1 then
-        setMouseFree(not mouseFree)
-    end
-end)
-
-RunService.RenderStepped:Connect(function()
-    if mouseFree then
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-        UserInputService.MouseIconEnabled = true
+        mouseFree = not mouseFree
+        if mouseFree then
+            UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+            UserInputService.MouseIconEnabled = true
+        else
+            UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+        end
     end
 end)
 
