@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, schone items)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, geen lag)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -314,6 +314,8 @@ local function setHighlight(instance, enabled, color)
     end
 end
 
+local npcCache = {}
+
 local function updatePlayerESP()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
@@ -349,41 +351,47 @@ local function updatePlayerESP()
         end
     end
 
+    -- NPC cache (alleen nieuwe modellen toevoegen)
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
-            if not Players:GetPlayerFromCharacter(obj) then
-                local cat = getNpcCategory(obj)
-                local shouldShow = false
-                local color = Color3.fromRGB(80, 255, 120)
-
-                local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
-                local dist = root and (root.Position - myPos.Position).Magnitude or 0
-                local inRange = dist <= playerRange
-
-                if playerEspEnabled and inRange then
-                    if playerCategory == "all" then
-                        shouldShow = true
-                        if cat == "police" then color = Color3.fromRGB(80, 120, 255)
-                        elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
-                        else color = Color3.fromRGB(80, 255, 120) end
-                    elseif playerCategory == "police" and cat == "police" then
-                        shouldShow = true
-                        color = Color3.fromRGB(80, 120, 255)
-                    elseif playerCategory == "guard" and cat == "guard" then
-                        shouldShow = true
-                        color = Color3.fromRGB(255, 60, 60)
-                    elseif playerCategory == "npc" and cat == "npc" then
-                        shouldShow = true
-                        color = Color3.fromRGB(80, 255, 120)
-                    end
-                end
-                setHighlight(obj, shouldShow, color)
+            if not Players:GetPlayerFromCharacter(obj) and not npcCache[obj] then
+                npcCache[obj] = getNpcCategory(obj)
             end
+        end
+    end
+
+    for obj, cat in pairs(npcCache) do
+        if obj.Parent == nil then
+            npcCache[obj] = nil
+        else
+            local shouldShow = false
+            local color = Color3.fromRGB(80, 255, 120)
+            local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
+            local dist = root and (root.Position - myPos.Position).Magnitude or 9999
+            local inRange = dist <= playerRange
+
+            if playerEspEnabled and inRange then
+                if playerCategory == "all" then
+                    shouldShow = true
+                    if cat == "police" then color = Color3.fromRGB(80, 120, 255)
+                    elseif cat == "guard" then color = Color3.fromRGB(255, 60, 60)
+                    else color = Color3.fromRGB(80, 255, 120) end
+                elseif playerCategory == "police" and cat == "police" then
+                    shouldShow = true
+                    color = Color3.fromRGB(80, 120, 255)
+                elseif playerCategory == "guard" and cat == "guard" then
+                    shouldShow = true
+                    color = Color3.fromRGB(255, 60, 60)
+                elseif playerCategory == "npc" and cat == "npc" then
+                    shouldShow = true
+                    color = Color3.fromRGB(80, 255, 120)
+                end
+            end
+            setHighlight(obj, shouldShow, color)
         end
     end
 end
 
--- Schone itemnaam
 local function cleanItemName(rawName)
     local name = tostring(rawName)
     name = name:gsub("^.*/", "")
@@ -392,22 +400,17 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Bepaal of een object een echt item is (geen gebouw/deur/hitbox/mesh)
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
     if Players:GetPlayerFromCharacter(obj) then return false end
     if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
 
-    -- Alleen Models of losse Parts zonder parent-model (losse items)
     if obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
-        -- Onderdeel van een groter model; laat het model zelf behandelen
         return false
     end
 
     local n = cleanItemName(obj.Name):lower()
-
-    -- Uitsluiten: gebouwen, muren, deuren, hitboxes, voertuigen, spawns, onderdelen
     if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("character") or n:find("humanoid")
@@ -415,13 +418,11 @@ local function isItemObject(obj)
         or n:find("wheel") or n:find("engine") or n:find("chassis") or n:find("trailer")
         or n:find("forklift") or n:find("container")
         or n:find("hitbox") or n:find("hit_box")
-        or n:find("part") and n == "part"
-        or n:find("mesh") and not n:find("key") and not n:find("ring") and not n:find("safe")
+        or n == "part"
         or n:find("rimparts") or n:find("rimpart") then
         return false
     end
 
-    -- Echte items
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
@@ -434,7 +435,6 @@ local function isItemObject(obj)
         or n:find("gold bar") or n:find("laptop") or n:find("computer") or n:find("watch")
         or n:find("necklace") or n:find("bracelet") or n:find("painting") or n:find("art")
         or n:find("tvstand") or n:find("speaker") or n:find("headphone")
-        or n:find("rim") and n:find("rimparts")
 end
 
 local function addItemTag(obj)
@@ -820,7 +820,7 @@ task.spawn(function()
     while ScreenGui.Parent do
         updatePlayerESP()
         updateItemESP()
-        task.wait(0.7)
+        task.wait(1.0)
     end
 end)
 
