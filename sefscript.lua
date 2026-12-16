@@ -1,5 +1,5 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator Aimbot + ESP (v14)
+-- SEFSCRIPT - Criminal Simulator Aimbot + ESP (v15 - full lag-free)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -350,7 +350,7 @@ local function maakCategorie(parent, naam)
 end
 
 -- ============================================================
--- TOGGLE KNOP
+-- TOGGLE
 -- ============================================================
 local function maakToggle(tekst, startWaarde, callback)
     local f = Instance.new("Frame")
@@ -728,7 +728,7 @@ local function scanPlayers()
 end
 
 -- ============================================================
--- AIMBOT + FOV CIRCLE
+-- AIMBOT + FOV CIRCLE (lag-free)
 -- ============================================================
 local fovCircleGui = Instance.new("ScreenGui")
 fovCircleGui.Name = "FOVCircle"
@@ -736,8 +736,6 @@ fovCircleGui.IgnoreGuiInset = true
 fovCircleGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
 local fovCircle = Instance.new("Frame")
-fovCircle.Size = UDim2.new(0, aimbotFOV * 2, 0, aimbotFOV * 2)
-fovCircle.Position = UDim2.new(0.5, -aimbotFOV, 0.5, -aimbotFOV)
 fovCircle.BackgroundTransparency = 1
 fovCircle.Parent = fovCircleGui
 local fovCorner = Instance.new("UICorner")
@@ -749,14 +747,31 @@ fovStroke.Thickness = 2
 fovStroke.Transparency = 0.3
 fovStroke.Parent = fovCircle
 
+local lastFOV = -1
 local function updateFOVCircle()
+    if lastFOV == aimbotFOV then
+        fovCircle.Visible = aimbotEnabled
+        return
+    end
+    lastFOV = aimbotFOV
     fovCircle.Size = UDim2.new(0, aimbotFOV * 2, 0, aimbotFOV * 2)
     fovCircle.Position = UDim2.new(0.5, -aimbotFOV, 0.5, -aimbotFOV)
     fovCircle.Visible = aimbotEnabled
 end
 
-local cachedTarget = nil
-local lastTargetScan = 0
+local npcCache = {}
+local npcCacheTime = 0
+local function refreshNpcCache()
+    local now = tick()
+    if now - npcCacheTime < 2 then return end
+    npcCacheTime = now
+    npcCache = {}
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChild("Humanoid") then
+            table.insert(npcCache, obj)
+        end
+    end
+end
 
 local function getTarget()
     local character = LocalPlayer.Character
@@ -765,31 +780,40 @@ local function getTarget()
     local screenCenter = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
     local closest, closestDist = nil, aimbotFOV
 
-    -- Snelle check: spelers + modellen
-    for _, obj in pairs(workspace:GetDescendants()) do
-        if obj:IsA("Model") and obj:FindFirstChild("Humanoid") then
-            local naamLower = obj.Name:lower()
-            local isSpeler = Players:GetPlayerFromCharacter(obj) ~= nil and obj ~= LocalPlayer.Character
-            local isGuard = naamLower:find("guard") ~= nil
-            local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
-            local isNPC = not isSpeler and not isGuard and not isPolice
-
-            local match = (aimbotTeamMode == "Players" and isSpeler)
-                or (aimbotTeamMode == "Guards" and isGuard)
-                or (aimbotTeamMode == "Police" and isPolice)
-                or (aimbotTeamMode == "NPCs" and isNPC)
-            if match then
+    if aimbotTeamMode == "Players" then
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
                 local partName = aimbotTargetMode == "Head" and "Head" or (aimbotTargetMode == "Body" and "UpperTorso" or "LowerTorso")
-                local targetPart = obj:FindFirstChild(partName) or obj:FindFirstChild("HumanoidRootPart")
+                local targetPart = player.Character:FindFirstChild(partName) or player.Character:FindFirstChild("HumanoidRootPart")
                 if targetPart then
                     local screenPos, onScreen = camera:WorldToViewportPoint(targetPart.Position)
                     if onScreen then
                         local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
-                        if dist < closestDist then
-                            closestDist = dist
-                            closest = targetPart
-                        end
+                        if dist < closestDist then closestDist = dist; closest = targetPart end
                     end
+                end
+            end
+        end
+        return closest
+    end
+
+    refreshNpcCache()
+    for _, obj in ipairs(npcCache) do
+        local naamLower = obj.Name:lower()
+        local isGuard = naamLower:find("guard") ~= nil
+        local isPolice = naamLower:find("police") ~= nil or naamLower:find("politie") ~= nil or naamLower:find("cop") ~= nil
+        local isNPC = not isGuard and not isPolice and not Players:GetPlayerFromCharacter(obj)
+        local match = (aimbotTeamMode == "Guards" and isGuard)
+            or (aimbotTeamMode == "Police" and isPolice)
+            or (aimbotTeamMode == "NPCs" and isNPC)
+        if match then
+            local partName = aimbotTargetMode == "Head" and "Head" or (aimbotTargetMode == "Body" and "UpperTorso" or "LowerTorso")
+            local targetPart = obj:FindFirstChild(partName) or obj:FindFirstChild("HumanoidRootPart")
+            if targetPart then
+                local screenPos, onScreen = camera:WorldToViewportPoint(targetPart.Position)
+                if onScreen then
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+                    if dist < closestDist then closestDist = dist; closest = targetPart end
                 end
             end
         end
@@ -797,12 +821,15 @@ local function getTarget()
     return closest
 end
 
-RunService.RenderStepped:Connect(function()
-    updateFOVCircle()
+local cachedTarget = nil
+local lastTargetScan = 0
 
+RunService.RenderStepped:Connect(function()
     if aimbotEnabled then
+        updateFOVCircle()
+
         local now = tick()
-        if now - lastTargetScan > 0.1 then
+        if now - lastTargetScan > 0.15 then
             cachedTarget = getTarget()
             lastTargetScan = now
         end
@@ -813,6 +840,8 @@ RunService.RenderStepped:Connect(function()
             local targetCFrame = CFrame.new(camera.CFrame.Position, predictedPos)
             camera.CFrame = camera.CFrame:Lerp(targetCFrame, math.clamp(1 / (aimbotSmoothness / 10), 0.01, 1))
         end
+    else
+        fovCircle.Visible = false
     end
 end)
 
