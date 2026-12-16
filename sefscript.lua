@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, betere items)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, geen dubbele tags)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -322,6 +322,7 @@ local function updatePlayerESP()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
 
+    -- Echte spelers
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
             local cat = getCategoryFromText(player.Name .. " " .. (player.Team and player.Team.Name or ""))
@@ -353,6 +354,7 @@ local function updatePlayerESP()
         end
     end
 
+    -- NPC modellen (ook in huizen)
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
             if not Players:GetPlayerFromCharacter(obj) then
@@ -360,7 +362,7 @@ local function updatePlayerESP()
                 local shouldShow = false
                 local color = Color3.fromRGB(80, 255, 120)
 
-                local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart
+                local root = obj:FindFirstChild("HumanoidRootPart") or obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
                 local dist = root and (root.Position - myPos.Position).Magnitude or 0
                 local inRange = dist <= playerRange
 
@@ -429,13 +431,13 @@ local function isItemObject(obj)
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
         or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
         or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
-        or n:find("valve") or n:find("crate") or n:find("package") or n:find("parcel")
 end
 
 local function addItemTag(obj)
     if itemTags[obj] then return end
     local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
     if not part then return end
+    if part:FindFirstChild("ItemNameGui") then return end
 
     local gui = Instance.new("BillboardGui")
     gui.Name = "ItemNameGui"
