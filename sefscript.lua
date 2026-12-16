@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, max 25 highlights, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, werkende Item ESP + extra items)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,10 +233,9 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
-local MAX_ITEM_HIGHLIGHTS = 25
+local MAX_ITEM_HIGHLIGHTS = 40
 local createdHighlights = {}
 local itemTags = {}
-local itemCache = {} -- cache van items in de buurt
 
 local function createButton(text, callback, parent, defaultColor, height)
     local Btn = Instance.new("TextButton")
@@ -402,7 +401,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Alleen echte items; sluit gebouwen/voertuigen/omgeving uit
+-- Terug naar de werkende filter, met extra itemnamen
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -497,15 +496,12 @@ end
 local function scanItemsOnce()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
-    itemCache = {}
     local count = 0
     for _, obj in ipairs(workspace:GetDescendants()) do
         if count >= MAX_ITEM_HIGHLIGHTS then break end
         if isItemObject(obj) then
             local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
             if (pos - myPos.Position).Magnitude <= itemRange then
-                itemCache[obj] = true
-                count = count + 1
                 local existing = obj:FindFirstChild("ItemESP_Highlight")
                 if not existing then
                     local h = Instance.new("Highlight")
@@ -516,6 +512,7 @@ local function scanItemsOnce()
                     h.FillTransparency = 0.6
                     h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
                     createdHighlights[obj] = h
+                    count = count + 1
                 end
                 addItemTag(obj)
             end
@@ -531,7 +528,6 @@ local function clearItemESP()
         end
     end
     clearAllItemTags()
-    itemCache = {}
 end
 
 local function updateItemESP()
