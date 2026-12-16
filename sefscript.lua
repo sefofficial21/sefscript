@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, geen lag)
+-- Sefscript GUI (F1 = muis vrij, Item ESP werkt automatisch)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -326,6 +326,21 @@ local function updatePlayerESP()
     end
 end
 
+-- Slimme item-detectie: alles wat geen speler, gebouw of map-deel is
+local function isItemObject(obj)
+    if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
+    if obj:FindFirstChildOfClass("Humanoid") then return false end
+    if Players:GetPlayerFromCharacter(obj) then return false end
+    if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
+    local n = obj.Name:lower()
+    if n:find("character") or n:find("humanoid") then return false end
+    -- Filter op items/loot/safes/tassen/geld/wapens/objecten
+    return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
+        or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
+        or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
+        or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
+end
+
 local function addItemTag(obj)
     if itemTags[obj] then return end
     local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
@@ -364,12 +379,6 @@ local function clearAllItemTags()
             if g then g:Destroy() end
         end
     end
-end
-
-local function isItemObject(obj)
-    if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
-    local n = obj.Name:lower()
-    return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot") or n:find("cash")
 end
 
 local function scanItemsOnce()
@@ -657,7 +666,7 @@ task.spawn(function()
 end)
 
 -- ==========================================
--- F1 = MUIS VRIJ / VAST (overschrijft camera)
+-- F1 = MUIS VRIJ / VAST
 -- ==========================================
 local mouseFree = false
 
