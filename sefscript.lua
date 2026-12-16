@@ -1,5 +1,5 @@
 -- ============================================================
--- SEFSCRIPT - Criminal Simulator ESP (v8 - lag-free + working F mouse)
+-- SEFSCRIPT - Criminal Simulator ESP (v9 - floating names + lag-free)
 -- ============================================================
 
 local Players = game:GetService("Players")
@@ -53,9 +53,10 @@ local ITEM_NAMEN = {
     "Watch Collection", "Water Lilies by Monet", "Wireless Earbuds"
 }
 
-local itemLookup = {}
+-- Snelle lookup op exacte naam (hoofdlettergevoelig)
+local itemSet = {}
 for _, naam in ipairs(ITEM_NAMEN) do
-    itemLookup[naam:lower()] = true
+    itemSet[naam] = true
 end
 
 local itemESPEnabled = false
@@ -77,7 +78,7 @@ local bgColor = Color3.fromRGB(14, 14, 20)
 local panelColor = Color3.fromRGB(22, 22, 30)
 
 -- ============================================================
--- LAADSCHERM (kort)
+-- LAADSCHERM
 -- ============================================================
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "LaadScherm"
@@ -274,7 +275,7 @@ collapseBtn.MouseButton1Click:Connect(function()
 end)
 
 -- ============================================================
--- CATEGORIE (start dicht)
+-- CATEGORIE
 -- ============================================================
 local function maakCategorie(parent, naam)
     local holder = Instance.new("Frame")
@@ -593,7 +594,7 @@ info.TextXAlignment = Enum.TextXAlignment.Left
 info.Parent = settingsScroll
 
 -- ============================================================
--- MUISBEVRIJDING (F-toets, forceert Default elke frame)
+-- MUISBEVRIJDING
 -- ============================================================
 local muisVrij = false
 
@@ -623,21 +624,23 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- ============================================================
--- ESP LOGICA (lag-free: 1x per seconde)
+-- ESP LOGICA (floating names + highlights, zeer licht)
 -- ============================================================
 local itemHighlights = {}
 local playerHighlights = {}
+local itemLabels = {}
 
 local function maakHighlight(parent, kleur)
-    if parent:FindFirstChild("ESP_Highlight") then
-        parent.ESP_Highlight.FillColor = kleur
-        parent.ESP_Highlight.OutlineColor = kleur
+    local h = parent:FindFirstChild("ESP_Highlight")
+    if h then
+        h.FillColor = kleur
+        h.OutlineColor = kleur
         return
     end
-    local h = Instance.new("Highlight")
+    h = Instance.new("Highlight")
     h.Name = "ESP_Highlight"
     h.FillColor = kleur
-    h.FillTransparency = 0.6
+    h.FillTransparency = 0.7
     h.OutlineColor = kleur
     h.OutlineTransparency = 0.2
     h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
@@ -649,10 +652,43 @@ local function verwijderHighlight(parent)
     if h then h:Destroy() end
 end
 
+local function maakLabel(parent, tekst, kleur)
+    local existing = parent:FindFirstChild("ESP_Label")
+    if existing then
+        existing.TextLabel.Text = tekst
+        existing.TextLabel.TextColor3 = kleur
+        return
+    end
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_Label"
+    billboard.Size = UDim2.new(0, 200, 0, 30)
+    billboard.StudsOffset = Vector3.new(0, 2, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = parent
+
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = tekst
+    textLabel.TextColor3 = kleur
+    textLabel.Font = Enum.Font.GothamBold
+    textLabel.TextSize = 14
+    textLabel.TextStrokeTransparency = 0
+    textLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+    textLabel.Parent = billboard
+end
+
+local function verwijderLabel(parent)
+    local l = parent:FindFirstChild("ESP_Label")
+    if l then l:Destroy() end
+end
+
 local function scanItems()
     if not itemESPEnabled then
         for obj, _ in pairs(itemHighlights) do verwijderHighlight(obj) end
+        for obj, _ in pairs(itemLabels) do verwijderLabel(obj) end
         itemHighlights = {}
+        itemLabels = {}
         return
     end
 
@@ -662,20 +698,25 @@ local function scanItems()
 
     for _, obj in pairs(workspace:GetDescendants()) do
         if obj:IsA("BasePart") then
-            local naamLower = obj.Name:lower()
-            if itemLookup[naamLower] then
+            if itemSet[obj.Name] then
                 local afstand = (obj.Position - pos).Magnitude
                 if afstand <= itemAfstand then
                     if not itemHighlights[obj] then
                         maakHighlight(obj, itemKleur)
                         itemHighlights[obj] = true
-                    else
-                        maakHighlight(obj, itemKleur)
+                    end
+                    if not itemLabels[obj] then
+                        maakLabel(obj, obj.Name, itemKleur)
+                        itemLabels[obj] = true
                     end
                 else
                     if itemHighlights[obj] then
                         verwijderHighlight(obj)
                         itemHighlights[obj] = nil
+                    end
+                    if itemLabels[obj] then
+                        verwijderLabel(obj)
+                        itemLabels[obj] = nil
                     end
                 end
             end
@@ -718,8 +759,6 @@ local function scanPlayers()
                         if not playerHighlights[obj] then
                             maakHighlight(obj, kleur)
                             playerHighlights[obj] = true
-                        else
-                            maakHighlight(obj, kleur)
                         end
                     else
                         if playerHighlights[obj] then
@@ -738,9 +777,9 @@ local function scanPlayers()
     end
 end
 
--- Scannen gebeurt maar 1x per seconde, en alleen als er een toggle aan staat
+-- Scannen maar 1x per 2 seconden, en alleen als een toggle aan staat
 task.spawn(function()
-    while task.wait(1) do
+    while task.wait(2) do
         if itemESPEnabled then scanItems() end
         if playerESPEnabled or guardESPEnabled or policeESPEnabled or npcESPEnabled then scanPlayers() end
     end
