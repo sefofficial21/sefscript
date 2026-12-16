@@ -1,9 +1,13 @@
 -- ==========================================
--- Sefscript met Laadscherm (fix)
+-- Sefscript GUI (Naam + Hacker + Item Namen + ALT)
 -- ==========================================
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Optioneel: als je een eigen Roblox afbeelding ID hebt voor je hacker-plaatje, zet hem hier (bijv. "rbxassetid://123456789")
+local HACKER_IMAGE_ID = ""
 
 if playerGui:FindFirstChild("SefscriptLoader") then
     playerGui.SefscriptLoader:Destroy()
@@ -13,7 +17,7 @@ if playerGui:FindFirstChild("Sefscript") then
 end
 
 -- ==========================================
--- LAADSCHERM (verschijnt direct)
+-- LAADSCHERM
 -- ==========================================
 local LoaderGui = Instance.new("ScreenGui")
 LoaderGui.Name = "SefscriptLoader"
@@ -23,8 +27,8 @@ LoaderGui.DisplayOrder = 999
 LoaderGui.Parent = playerGui
 
 local LoaderFrame = Instance.new("Frame")
-LoaderFrame.Size = UDim2.new(0, 280, 0, 110)
-LoaderFrame.Position = UDim2.new(0.5, -140, 0.5, -55)
+LoaderFrame.Size = UDim2.new(0, 300, 0, 120)
+LoaderFrame.Position = UDim2.new(0.5, -150, 0.5, -60)
 LoaderFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 LoaderFrame.BorderSizePixel = 0
 LoaderFrame.Parent = LoaderGui
@@ -34,23 +38,35 @@ LoaderCorner.CornerRadius = UDim.new(0, 12)
 LoaderCorner.Parent = LoaderFrame
 
 local LoaderStroke = Instance.new("UIStroke")
-LoaderStroke.Color = Color3.fromRGB(60, 60, 80)
+LoaderStroke.Color = Color3.fromRGB(100, 200, 255)
 LoaderStroke.Thickness = 1
 LoaderStroke.Parent = LoaderFrame
 
 local LoaderTitle = Instance.new("TextLabel")
 LoaderTitle.Size = UDim2.new(1, -20, 0, 40)
-LoaderTitle.Position = UDim2.new(0, 10, 0, 12)
+LoaderTitle.Position = UDim2.new(0, 12, 0, 10)
 LoaderTitle.BackgroundTransparency = 1
-LoaderTitle.Text = "SEFSCRIPT LOADING..."
+LoaderTitle.Text = "👨‍💻 SEFOFFICIAL"
 LoaderTitle.TextColor3 = Color3.fromRGB(220, 220, 255)
 LoaderTitle.Font = Enum.Font.GothamBold
-LoaderTitle.TextSize = 14
+LoaderTitle.TextSize = 15
+LoaderTitle.TextXAlignment = Enum.TextXAlignment.Left
 LoaderTitle.Parent = LoaderFrame
+
+local LoaderSub = Instance.new("TextLabel")
+LoaderSub.Size = UDim2.new(1, -20, 0, 18)
+LoaderSub.Position = UDim2.new(0, 12, 0, 38)
+LoaderSub.BackgroundTransparency = 1
+LoaderSub.Text = "SEFSCRIPT LOADING..."
+LoaderSub.TextColor3 = Color3.fromRGB(150, 150, 180)
+LoaderSub.Font = Enum.Font.Gotham
+LoaderSub.TextSize = 11
+LoaderSub.TextXAlignment = Enum.TextXAlignment.Left
+LoaderSub.Parent = LoaderFrame
 
 local BarBg = Instance.new("Frame")
 BarBg.Size = UDim2.new(1, -40, 0, 14)
-BarBg.Position = UDim2.new(0, 20, 0, 66)
+BarBg.Position = UDim2.new(0, 20, 0, 76)
 BarBg.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
 BarBg.BorderSizePixel = 0
 BarBg.Parent = LoaderFrame
@@ -69,7 +85,6 @@ local BarFillCorner = Instance.new("UICorner")
 BarFillCorner.CornerRadius = UDim.new(0, 6)
 BarFillCorner.Parent = BarFill
 
--- Animatie laadbalk
 task.spawn(function()
     for i = 0, 100 do
         BarFill.Size = UDim2.new(i / 100, 0, 1, 0)
@@ -77,10 +92,7 @@ task.spawn(function()
     end
 end)
 
--- Wacht 2 seconden zodat laadscherm zichtbaar blijft
 task.wait(2.2)
-
--- Sluit laadscherm
 LoaderGui:Destroy()
 
 -- ==========================================
@@ -93,8 +105,8 @@ ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = playerGui
 
 local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 300, 0, 420)
-MainFrame.Position = UDim2.new(0.5, -150, 0.5, -210)
+MainFrame.Size = UDim2.new(0, 310, 0, 440)
+MainFrame.Position = UDim2.new(0.5, -155, 0.5, -220)
 MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 MainFrame.BorderSizePixel = 0
 MainFrame.Parent = ScreenGui
@@ -107,6 +119,29 @@ local MainStroke = Instance.new("UIStroke")
 MainStroke.Color = Color3.fromRGB(60, 60, 80)
 MainStroke.Thickness = 1
 MainStroke.Parent = MainFrame
+
+-- Watermark / hacker achtergrond in het venster
+local Watermark = Instance.new("TextLabel")
+Watermark.Size = UDim2.new(1, -20, 0, 60)
+Watermark.Position = UDim2.new(0, 10, 1, -80)
+Watermark.BackgroundTransparency = 1
+Watermark.Text = "👨‍💻 SEFOFFICIAL"
+Watermark.TextColor3 = Color3.fromRGB(255, 80, 80)
+Watermark.TextTransparency = 0.75
+Watermark.Font = Enum.Font.GothamBold
+Watermark.TextSize = 26
+Watermark.TextXAlignment = Enum.TextXAlignment.Center
+Watermark.Parent = MainFrame
+
+if HACKER_IMAGE_ID ~= "" then
+    local HackerImg = Instance.new("ImageLabel")
+    HackerImg.Size = UDim2.new(0, 80, 0, 80)
+    HackerImg.Position = UDim2.new(0, 15, 1, -95)
+    HackerImg.BackgroundTransparency = 1
+    HackerImg.Image = HACKER_IMAGE_ID
+    HackerImg.ImageTransparency = 0.35
+    HackerImg.Parent = MainFrame
+end
 
 local TitleBar = Instance.new("Frame")
 TitleBar.Size = UDim2.new(1, 0, 0, 32)
@@ -122,7 +157,7 @@ local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -70, 1, 0)
 Title.Position = UDim2.new(0, 12, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "SEFSCRIPT"
+Title.Text = "👨‍💻 SEFOFFICIAL"
 Title.TextColor3 = Color3.fromRGB(220, 220, 255)
 Title.Font = Enum.Font.GothamBold
 Title.TextSize = 13
@@ -179,7 +214,7 @@ local isCollapsed = false
 MinimizeBtn.MouseButton1Click:Connect(function()
     isCollapsed = not isCollapsed
     Scroll.Visible = not isCollapsed
-    MainFrame.Size = isCollapsed and UDim2.new(0, 300, 0, 32) or UDim2.new(0, 300, 0, 420)
+    MainFrame.Size = isCollapsed and UDim2.new(0, 310, 0, 32) or UDim2.new(0, 310, 0, 440)
     MinimizeBtn.Text = isCollapsed and "+" or "—"
 end)
 
@@ -201,7 +236,7 @@ TitleBar.InputChanged:Connect(function(input)
         dragInput = input
     end
 end)
-game:GetService("UserInputService").InputChanged:Connect(function(input)
+UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
         local delta = input.Position - dragStart
         MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
@@ -303,12 +338,48 @@ local function updatePlayerESP()
     end
 end
 
+-- Item ESP met stabiele naam-tag (geen flikkeren)
+local function setItemNameTag(obj, enabled)
+    local existing = obj:FindFirstChild("ItemNameGui")
+    if enabled and not existing then
+        local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+        if not part then return end
+
+        local gui = Instance.new("BillboardGui")
+        gui.Name = "ItemNameGui"
+        gui.Size = UDim2.new(0, 120, 0, 24)
+        gui.StudsOffset = Vector3.new(0, 2, 0)
+        gui.AlwaysOnTop = true
+        gui.MaxDistance = itemRange
+        gui.Parent = part
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.Text = obj.Name
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextStrokeTransparency = 0
+        label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 12
+        label.Parent = gui
+    elseif not enabled and existing then
+        existing:Destroy()
+    end
+end
+
 local function updateItemESP()
     if not itemEspEnabled then
         for inst, h in pairs(createdHighlights) do
             if h and h.Name == "ItemESP_Highlight" then
                 h:Destroy()
                 createdHighlights[inst] = nil
+            end
+        end
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") or obj:IsA("Model") then
+                local gui = obj:FindFirstChild("ItemNameGui")
+                if gui then gui:Destroy() end
             end
         end
         return
@@ -335,10 +406,12 @@ local function updateItemESP()
                         h.OutlineColor = Color3.fromRGB(255, 255, 255)
                         h.FillTransparency = 0.6
                     end
+                    setItemNameTag(obj, true)
                 else
                     if existing then
                         existing:Destroy()
                     end
+                    setItemNameTag(obj, false)
                 end
             end
         end
@@ -534,7 +607,7 @@ rangeSlider.InputBegan:Connect(function(input)
 end)
 rangeSlider.InputChanged:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseMovement then
-        if game:GetService("UserInputService"):IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+        if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
             setRangeFromX(input.Position.X - rangeSlider.AbsolutePosition.X, rangeSlider.AbsoluteSize.X)
         end
     end
@@ -561,6 +634,27 @@ workspace.DescendantAdded:Connect(function(obj)
     if itemEspEnabled and (obj:IsA("BasePart") or obj:IsA("Model")) then
         task.wait(0.2)
         updateItemESP()
+    end
+end)
+
+-- ==========================================
+-- ALT-KNOP VOOR MUIS VRIJMAKEN / VASTZETTEN
+-- ==========================================
+local mouseFree = false
+
+local function updateMouse()
+    if mouseFree then
+        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        UserInputService.MouseIconEnabled = true
+    else
+        UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+    end
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
+        mouseFree = not mouseFree
+        updateMouse()
     end
 end)
 
