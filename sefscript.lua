@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, NPCs + echte items)
+-- Sefscript GUI (F1 = muis vrij, NPCs achter muren, juiste itemnamen)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -237,7 +237,6 @@ local itemRange = 500
 local maxItemRange = 1000
 local createdHighlights = {}
 local itemTags = {}
-local npcHighlights = {}
 
 local function createButton(text, callback, parent, defaultColor, height)
     local Btn = Instance.new("TextButton")
@@ -265,9 +264,9 @@ local function createButton(text, callback, parent, defaultColor, height)
     return Btn
 end
 
-local function getCategory(nameStr)
-    local all = nameStr:lower()
-    if all:find("police") or all:find("cop") or all:find("sheriff") or all:find("officer") then
+local function getCategoryFromText(txt)
+    local all = txt:lower()
+    if all:find("police") or all:find("cop") or all:find("sheriff") or all:find("officer") or all:find("detective") then
         return "police"
     elseif all:find("guard") or all:find("security") then
         return "guard"
@@ -276,7 +275,27 @@ local function getCategory(nameStr)
     end
 end
 
-local function setHighlight(instance, enabled, color)
+local function getNpcCategory(model)
+    local parts = { model.Name }
+    if model:FindFirstChild("Humanoid") and model.Humanoid.DisplayName ~= "" then
+        table.insert(parts, model.Humanoid.DisplayName)
+    end
+    for _, child in ipairs(model:GetChildren()) do
+        if child:IsA("StringValue") or child:IsA("ObjectValue") then
+            table.insert(parts, tostring(child.Value))
+            table.insert(parts, child.Name)
+        end
+    end
+    for attrName, attrValue in pairs(model:GetAttributes()) do
+        if type(attrValue) == "string" then
+            table.insert(parts, attrValue)
+        end
+        table.insert(parts, attrName)
+    end
+    return getCategoryFromText(table.concat(parts, " "))
+end
+
+local function setHighlight(instance, enabled, color, depthMode)
     local existing = instance:FindFirstChild("ESP_Highlight")
     if enabled and not existing then
         local h = Instance.new("Highlight")
@@ -285,6 +304,7 @@ local function setHighlight(instance, enabled, color)
         h.FillColor = color
         h.OutlineColor = Color3.fromRGB(255, 255, 255)
         h.FillTransparency = 0.5
+        h.DepthMode = depthMode or Enum.HighlightDepthMode.AlwaysOnTop
         createdHighlights[instance] = h
     elseif not enabled and existing then
         existing:Destroy()
@@ -292,15 +312,16 @@ local function setHighlight(instance, enabled, color)
     elseif enabled and existing then
         existing.FillColor = color
         existing.OutlineColor = Color3.fromRGB(255, 255, 255)
+        existing.DepthMode = depthMode or Enum.HighlightDepthMode.AlwaysOnTop
     end
 end
 
--- Herkent echte spelers én NPC-modellen met een Humanoid
+-- Player & NPC ESP (inclusief NPCs binnen huizen, altijd door muren)
 local function updatePlayerESP()
-    -- 1. Echte spelers
+    -- Echte spelers
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
-            local cat = getCategory(player.Name .. " " .. (player.Team and player.Team.Name or ""))
+            local cat = getCategoryFromText(player.Name .. " " .. (player.Team and player.Team.Name or ""))
             local shouldShow = false
             local color = Color3.fromRGB(255, 80, 80)
 
@@ -318,15 +339,15 @@ local function updatePlayerESP()
                     color = Color3.fromRGB(80, 255, 120)
                 end
             end
-            setHighlight(player.Character, shouldShow, color)
+            setHighlight(player.Character, shouldShow, color, Enum.HighlightDepthMode.AlwaysOnTop)
         end
     end
 
-    -- 2. NPC-modellen in workspace met een Humanoid
+    -- NPC modellen
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
             if not Players:GetPlayerFromCharacter(obj) then
-                local cat = getCategory(obj.Name)
+                local cat = getNpcCategory(obj)
                 local shouldShow = false
                 local color = Color3.fromRGB(80, 255, 120)
 
@@ -344,32 +365,52 @@ local function updatePlayerESP()
                         color = Color3.fromRGB(80, 255, 120)
                     end
                 end
-                setHighlight(obj, shouldShow, color)
+                setHighlight(obj, shouldShow, color, Enum.HighlightDepthMode.AlwaysOnTop)
             end
         end
     end
 end
 
--- Item filter (ruim genomen, maar sluit spawners/mappen uit)
+-- Slimme itemnaam ophalen (StringValue/Attribute eerst)
+local function getItemDisplayName(obj)
+    for _, child in ipairs(obj:GetChildren()) do
+        if child:IsA("StringValue") and child.Value ~= "" then
+            local cn = child.Name:lower()
+            if cn:find("name") or cn:find("item") or cn:find("type") or cn:find("value") then
+                return child.Value
+            end
+        end
+    end
+    for attrName, attrValue in pairs(obj:GetAttributes()) do
+        if type(attrValue) == "string" and attrValue ~= "" then
+            local an = attrName:lower()
+            if an:find("name") or an:find("item") or an:find("type") then
+                return attrValue
+            end
+        end
+    end
+    return obj.Name
+end
+
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
     if Players:GetPlayerFromCharacter(obj) then return false end
     if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
 
-    local n = obj.Name:lower()
+    local n = (obj.Name .. " " .. getItemDisplayName(obj)):lower()
     if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("character") or n:find("humanoid") then
         return false
     end
-
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
         or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
         or n:find("package") or n:find("parcel") or n:find("delivery") or n:find("truck")
+        or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
 end
 
 local function addItemTag(obj)
@@ -379,7 +420,7 @@ local function addItemTag(obj)
 
     local gui = Instance.new("BillboardGui")
     gui.Name = "ItemNameGui"
-    gui.Size = UDim2.new(0, 120, 0, 24)
+    gui.Size = UDim2.new(0, 150, 0, 24)
     gui.StudsOffset = Vector3.new(0, 2, 0)
     gui.AlwaysOnTop = true
     gui.MaxDistance = itemRange
@@ -388,7 +429,7 @@ local function addItemTag(obj)
     local label = Instance.new("TextLabel")
     label.Size = UDim2.new(1, 0, 1, 0)
     label.BackgroundTransparency = 1
-    label.Text = obj.Name
+    label.Text = getItemDisplayName(obj)
     label.TextColor3 = Color3.fromRGB(255, 255, 255)
     label.TextStrokeTransparency = 0
     label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
@@ -427,6 +468,7 @@ local function scanItemsOnce()
                     h.FillColor = Color3.fromRGB(80, 255, 120)
                     h.OutlineColor = Color3.fromRGB(255, 255, 255)
                     h.FillTransparency = 0.6
+                    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
                     createdHighlights[obj] = h
                 end
                 addItemTag(obj)
@@ -683,6 +725,7 @@ workspace.DescendantAdded:Connect(function(obj)
         h.FillColor = Color3.fromRGB(80, 255, 120)
         h.OutlineColor = Color3.fromRGB(255, 255, 255)
         h.FillTransparency = 0.6
+        h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
         createdHighlights[obj] = h
         addItemTag(obj)
     end
