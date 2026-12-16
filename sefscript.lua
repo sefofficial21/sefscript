@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, geen lag)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders, alle items, GEEN LAG)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -233,6 +233,7 @@ local itemEspEnabled = false
 local itemRange = 500
 local minRange = 50
 local maxRange = 1000
+local MAX_ITEM_HIGHLIGHTS = 120 -- Performance-limiet tegen lag
 local createdHighlights = {}
 local itemTags = {}
 
@@ -296,6 +297,7 @@ end
 local function setHighlight(instance, enabled, color)
     local existing = instance:FindFirstChild("ESP_Highlight")
     if enabled and not existing then
+        if #createdHighlights >= MAX_ITEM_HIGHLIGHTS then return end
         local h = Instance.new("Highlight")
         h.Name = "ESP_Highlight"
         h.Parent = instance
@@ -399,7 +401,7 @@ local function cleanItemName(rawName)
     return name
 end
 
--- Uitgebreide itemherkenning voor Criminal Simulator
+-- Alle items uit Criminal Simulator
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -439,6 +441,8 @@ local function isItemObject(obj)
         or n:find("microwave") or n:find("oven") or n:find("fridge") or n:find("radio")
         or n:find("camera") or n:find("console") or n:find("tablet") or n:find("ipad")
         or n:find("samsung") or n:find("apple") or n:find("coin") or n:find("bar")
+        or n:find("crypto") or n:find("cold key") or n:find("black card") or n:find("card")
+        or n:find("starry") or n:find("malevich") or n:find("egg") or n:find("dragon")
 end
 
 local function addItemTag(obj)
@@ -486,7 +490,9 @@ end
 local function scanItemsOnce()
     local myPos = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not myPos then return end
+    local count = 0
     for _, obj in ipairs(workspace:GetDescendants()) do
+        if count >= MAX_ITEM_HIGHLIGHTS then break end
         if isItemObject(obj) then
             local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
             if (pos - myPos.Position).Magnitude <= itemRange then
@@ -500,6 +506,7 @@ local function scanItemsOnce()
                     h.FillTransparency = 0.6
                     h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
                     createdHighlights[obj] = h
+                    count = count + 1
                 end
                 addItemTag(obj)
             end
@@ -808,6 +815,7 @@ workspace.DescendantAdded:Connect(function(obj)
     if not myPos then return end
     local pos = obj:IsA("Model") and obj:GetPivot().Position or obj.Position
     if (pos - myPos.Position).Magnitude <= itemRange then
+        if #createdHighlights >= MAX_ITEM_HIGHLIGHTS then return end
         local h = Instance.new("Highlight")
         h.Name = "ItemESP_Highlight"
         h.Parent = obj
