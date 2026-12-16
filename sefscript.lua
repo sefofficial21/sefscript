@@ -1,5 +1,5 @@
 -- ==========================================
--- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000, geen dubbele tags)
+-- Sefscript GUI (F1 = muis vrij, 2 sliders 50-1000)
 -- ==========================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -7,12 +7,8 @@ local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 local playerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-if playerGui:FindFirstChild("SefscriptLoader") then
-    playerGui.SefscriptLoader:Destroy()
-end
-if playerGui:FindFirstChild("Sefscript") then
-    playerGui.Sefscript:Destroy()
-end
+if playerGui:FindFirstChild("SefscriptLoader") then playerGui.SefscriptLoader:Destroy() end
+if playerGui:FindFirstChild("Sefscript") then playerGui.Sefscript:Destroy() end
 
 -- ==========================================
 -- LAADSCHERM
@@ -354,7 +350,7 @@ local function updatePlayerESP()
         end
     end
 
-    -- NPC modellen (ook in huizen)
+    -- NPC modellen
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj ~= LocalPlayer.Character and obj:FindFirstChildOfClass("Humanoid") then
             if not Players:GetPlayerFromCharacter(obj) then
@@ -389,26 +385,30 @@ local function updatePlayerESP()
     end
 end
 
+-- Uitgebreide itemnaam-detectie
 local function getItemDisplayName(obj)
-    for _, child in ipairs(obj:GetDescendants()) do
-        if child:IsA("StringValue") and child.Value ~= "" then
-            local cn = child.Name:lower()
-            if cn:find("name") or cn:find("item") or cn:find("type") or cn:find("value") then
-                return child.Value
-            end
-        end
-    end
+    -- Check eigen attributen
     for attrName, attrValue in pairs(obj:GetAttributes()) do
         if type(attrValue) == "string" and attrValue ~= "" then
             local an = attrName:lower()
-            if an:find("name") or an:find("item") or an:find("type") then
+            if an:find("name") or an:find("item") or an:find("type") or an:find("title") then
                 return attrValue
+            end
+        end
+    end
+    -- Check StringValues in het object
+    for _, child in ipairs(obj:GetDescendants()) do
+        if child:IsA("StringValue") and child.Value ~= "" then
+            local cn = child.Name:lower()
+            if cn:find("name") or cn:find("item") or cn:find("type") or cn:find("title") then
+                return child.Value
             end
         end
     end
     return obj.Name
 end
 
+-- Uitgebreide itemlijst voor Criminal Simulator
 local function isItemObject(obj)
     if not (obj:IsA("BasePart") or obj:IsA("Model")) then return false end
     if obj:FindFirstChildOfClass("Humanoid") then return false end
@@ -416,6 +416,8 @@ local function isItemObject(obj)
     if obj.Name == "Baseplate" or obj.Name == "Workspace" then return false end
 
     local n = (obj.Name .. " " .. getItemDisplayName(obj)):lower()
+
+    -- Sluit mappen, gebouwen, voertuigen, spawns uit
     if n:find("spawn") or n:find("location") or n:find("point") or n:find("area") or n:find("zone")
         or n:find("pad") or n:find("marker") or n:find("floor") or n:find("wall") or n:find("door")
         or n:find("building") or n:find("character") or n:find("humanoid")
@@ -425,19 +427,27 @@ local function isItemObject(obj)
         return false
     end
 
+    -- Criminal Simulator items + algemene items
     return n:find("bag") or n:find("safe") or n:find("gold") or n:find("ring") or n:find("loot")
         or n:find("cash") or n:find("money") or n:find("case") or n:find("crate") or n:find("box")
         or n:find("item") or n:find("drop") or n:find("pickup") or n:find("vault") or n:find("weapon")
         or n:find("gun") or n:find("ammo") or n:find("key") or n:find("tool") or n:find("collect")
         or n:find("diamond") or n:find("jewel") or n:find("treasure") or n:find("artifact")
         or n:find("drug") or n:find("coke") or n:find("weed") or n:find("meth") or n:find("brick")
+        or n:find("gallery") or n:find("bank") or n:find("pallet") or n:find("tv")
+        or n:find("iphone") or n:find("phone") or n:find("handbag") or n:find("purse")
+        or n:find("jewelry") or n:find("jewerly") or n:find("cashbox") or n:find("goldbar")
+        or n:find("gold bar") or n:find("laptop") or n:find("computer") or n:find("watch")
+        or n:find("necklace") or n:find("bracelet") or n:find("painting") or n:find("art")
 end
 
 local function addItemTag(obj)
     if itemTags[obj] then return end
     local part = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
     if not part then return end
-    if part:FindFirstChild("ItemNameGui") then return end
+
+    -- Voorkom dubbele tags (ook op child-parts)
+    if obj:FindFirstChild("ItemNameGui", true) or part:FindFirstChild("ItemNameGui", true) then return end
 
     local gui = Instance.new("BillboardGui")
     gui.Name = "ItemNameGui"
